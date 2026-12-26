@@ -18,7 +18,7 @@ MICRO = 2  # notes per forward pass; gradients add up to the full batch, so a 16
 
 
 def visits(source):
-    path = ROOT / "data/raw/labels" / f"{source}.jsonl"
+    path = ROOT / "data/raw/labels" / f"{source}.audited.jsonl"
     return [v for v in map(json.loads, path.open()) if usable(v)] if path.exists() else []
 
 

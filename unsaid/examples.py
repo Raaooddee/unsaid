@@ -61,12 +61,17 @@ def unit_labels(visit, missing, damaged=()):
 
 def checker_examples(visit, seed=0, n=12, recorded_per_note=6):
     rng = random.Random(f"{seed}-{visit['id']}")
+    # Lines the audit is sure this note never mentions, which no other example covers.
+    has_fact = {u for f in visit["facts"] for u in f["units"]}
+    never = [int(u) for u, p in visit.get("recorded", {}).items() if p < 0.2 and int(u) not in has_fact]
     for note, missing, damaged in variants(visit, rng, n):
         labels = unit_labels(visit, missing, damaged)
         gone = [u for u, y in labels.items() if y == 0]
         kept = [u for u, y in labels.items() if y == 1]
         for u in gone + rng.sample(kept, min(recorded_per_note, len(kept))):
             yield {"visit": visit["id"], "note": note, "line": context(visit["units"], u), "recorded": labels[u]}
+        for u in rng.sample(never, min(1, len(never))):
+            yield {"visit": visit["id"], "note": note, "line": context(visit["units"], u), "recorded": 0}
 
 
 def finder_labels(visit):

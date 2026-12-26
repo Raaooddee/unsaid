@@ -61,6 +61,8 @@ python -m venv .venv-teacher && .venv-teacher/bin/pip install mlx-lm==0.32.2
 .venv-teacher/bin/python scripts/make_visits.py --count 50
 .venv-teacher/bin/python scripts/label_teacher.py --source aci
 .venv-teacher/bin/python scripts/label_teacher.py --source syn
+.venv-teacher/bin/python scripts/audit_labels.py --source aci
+.venv-teacher/bin/python scripts/audit_labels.py --source syn
 
 # Train on everything, export, test, and fill in the site
 .venv/bin/python scripts/train_checker.py --fold -1

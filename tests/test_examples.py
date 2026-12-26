@@ -45,3 +45,12 @@ def test_partly_removed_facts_are_left_unlabelled():
     _, (note, missing, damaged) = variants(v, random.Random(0), 1)
     assert "He takes aspirin" not in note
     assert unit_labels(v, missing, damaged) == {1: 0}
+
+
+def test_lines_the_note_never_mentions_become_missing_examples():
+    from unsaid.examples import checker_examples
+    us = [{"speaker": "patient", "text": t} for t in ("I smoke daily.", "My dog is brown.", "I take aspirin.")]
+    v = {"id": "x", "note": "He smokes daily.\n\nHe takes aspirin.", "units": us, "recorded": {"0": 0.9, "1": 0.01, "2": 0.9},
+         "facts": [{"imp": "C", "units": [0], "sents": [0], "fact": ""}, {"imp": "S", "units": [2], "sents": [1], "fact": ""}]}
+    dog = [e for e in checker_examples(v) if "dog is brown" in e["line"].split(">>")[1]]
+    assert dog and all(e["recorded"] == 0 for e in dog)

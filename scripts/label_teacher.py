@@ -97,10 +97,10 @@ def combine(align, critical, state, us, keep, sentences):
             for u in keep if u in sents or (u in critical and u in said)], sents
 
 
-def harm_scores(model, tok, prefix, lines):
-    """Expected 0-9 harm per line, read from the probabilities of the ten digits.
+def choice_probs(model, tok, prefix, questions, choices):
+    """{key: probability of each allowed answer}, read from the model's next-token scores.
 
-    The visit is processed once and its cache reused, so each line costs only a short question.
+    The shared prefix is processed once and its cache reused, so each question costs only its own few tokens.
     """
     import copy
 
@@ -110,7 +110,7 @@ def harm_scores(model, tok, prefix, lines):
     def chat(q):
         return tok.apply_chat_template([{"role": "user", "content": prefix + q}], add_generation_prompt=True, enable_thinking=False)
 
-    full = {i: chat(HARM_Q.format(i=i + 1, x=x)) for i, x in lines.items()}
+    full = {k: chat(q) for k, q in questions.items()}
     first = next(iter(full.values()))
     shared = min((next((k for k, (a, b) in enumerate(zip(first, f)) if a != b), len(first) - 1) for f in full.values()), default=0)
     shared = min(shared, *(len(f) - 1 for f in full.values()))
@@ -118,12 +118,18 @@ def harm_scores(model, tok, prefix, lines):
     for s in range(0, shared, 512):
         model(mx.array(first[s:min(s + 512, shared)])[None], cache=cache)
         mx.eval([c.state for c in cache])
-    digits = mx.array([tok.encode(str(d), add_special_tokens=False)[-1] for d in range(10)])
+    allowed = mx.array([tok.encode(c, add_special_tokens=False)[-1] for c in choices])
     out = {}
-    for i, f in full.items():
-        logits = model(mx.array(f[shared:])[None], cache=copy.deepcopy(cache))[0, -1, digits]
-        out[i] = round(float((mx.softmax(logits.astype(mx.float32)) * mx.arange(10)).sum()), 2)
+    for k, f in full.items():
+        logits = model(mx.array(f[shared:])[None], cache=copy.deepcopy(cache))[0, -1, allowed]
+        out[k] = mx.softmax(logits.astype(mx.float32)).tolist()
     return out
+
+
+def harm_scores(model, tok, prefix, lines):
+    """Expected 0-9 harm per line."""
+    probs = choice_probs(model, tok, prefix, {i: HARM_Q.format(i=i + 1, x=x) for i, x in lines.items()}, "0123456789")
+    return {i: round(sum(d * q for d, q in enumerate(p)), 2) for i, p in probs.items()}
 
 
 def spoken(us, i):
