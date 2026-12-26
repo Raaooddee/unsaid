@@ -50,7 +50,7 @@ function choose(id: string) {
     showVisit(s.transcript);
     showNote(s.note);
   }
-  status(s ? "" : "The first check downloads the two models (about 300 MB). A computer on Wi-Fi works best.");
+  status(s ? "" : `The first check downloads the two models (about ${report.download_mb} MB). A computer on Wi-Fi works best.`);
 }
 
 function show(r: Result) {
