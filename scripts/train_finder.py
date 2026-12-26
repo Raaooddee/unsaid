@@ -55,6 +55,7 @@ def main():
     if not dev or len(train) < 2:
         raise SystemExit("no labelled visits for this fold; run scripts/label_teacher.py first")
     tok, model = AutoTokenizer.from_pretrained(BASE), Finder().to(a.device)
+    model.encoder.gradient_checkpointing_enable()  # whole visits do not fit in 16 GB otherwise
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.01)
     accum, total = 4, a.epochs * (len(train) // 4 + 1)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min((s + 1) / (0.1 * total), max(0.0, (total - s) / (0.9 * total))))
@@ -69,6 +70,8 @@ def main():
             if not torch.isfinite(loss):
                 raise RuntimeError(f"loss became {loss.item()} on {v['id']}")
             (loss / accum).backward()
+            if a.device == "mps":
+                torch.mps.empty_cache()
             if i % accum == 0 or i == len(train):
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
                 opt.step(), sched.step(), opt.zero_grad()
