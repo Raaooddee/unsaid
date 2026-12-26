@@ -77,8 +77,8 @@ def main():
     # The final model has nothing held out; it still reports on fold 0, which it has seen, as a sanity check only.
     dev_v = [v for i, v in enumerate(aci) if i % FOLDS == max(a.fold, 0)]
     train_v = [v for i, v in enumerate(aci) if i % FOLDS != a.fold]
-    train = [e for v in train_v for e in checker_examples(v, n=8, recorded_per_note=3)]
-    train += [e for v in visits("mts") for e in checker_examples(v, n=2, recorded_per_note=2)]
+    train = [e for v in train_v for e in checker_examples(v, n=14, recorded_per_note=2)]
+    train += [e for v in visits("syn") for e in checker_examples(v, n=8, recorded_per_note=2)]
     dev = [e for v in dev_v for e in checker_examples(v, n=8, recorded_per_note=3)][: a.max_dev]
     if not train or not dev:
         raise SystemExit("no labelled visits for this fold; run scripts/label_teacher.py first")

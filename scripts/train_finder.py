@@ -51,7 +51,7 @@ def main():
     aci = sorted(visits("aci"), key=lambda v: v["id"])
     random.Random(7).shuffle(aci)
     dev = [v for i, v in enumerate(aci) if i % FOLDS == max(a.fold, 0)]  # seen in training when fold is -1
-    train = [v for i, v in enumerate(aci) if i % FOLDS != a.fold] + visits("mts")
+    train = [v for i, v in enumerate(aci) if i % FOLDS != a.fold] + visits("syn")
     if not dev or len(train) < 2:
         raise SystemExit("no labelled visits for this fold; run scripts/label_teacher.py first")
     tok, model = AutoTokenizer.from_pretrained(BASE), Finder().to(a.device)

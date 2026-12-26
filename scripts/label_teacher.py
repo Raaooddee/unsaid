@@ -1,6 +1,6 @@
 """Label training visits with a local open model (Qwen3.5-9B, Apache 2.0). Resumable, one JSON line per visit.
 
-Reads only the ACI-Bench train split and MTS-Dialog. OmissionBench is never opened here.
+Reads only the ACI-Bench train split and the fictional visits from make_visits.py. OmissionBench is never opened here.
 """
 import argparse
 import csv
@@ -138,14 +138,14 @@ def visits():
     csv.field_size_limit(10**9)
     for r in csv.DictReader(open(ROOT / "data/raw/aci/train.csv")):
         yield f"aci-{r['encounter_id']}", r["dialogue"], r["note"]
-    for r in csv.DictReader(open(ROOT / "data/raw/mts/TrainingSet.csv")):
-        if len(r["dialogue"].split()) >= 80 and len(r["section_text"].split()) >= 30:
-            yield f"mts-{r['ID']}", r["dialogue"], r["section_text"]
+    made = ROOT / "data/raw/synthetic/visits.jsonl"
+    for v in map(json.loads, made.open() if made.exists() else []):
+        yield v["id"], v["dialogue"], v["note"]
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--source", choices=["aci", "mts"], required=True)
+    ap.add_argument("--source", choices=["aci", "syn"], required=True)
     ap.add_argument("--limit", type=int, default=10**9)
     ap.add_argument("--model", default="mlx-community/Qwen3.5-9B-MLX-4bit")
     a = ap.parse_args()

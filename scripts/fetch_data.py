@@ -25,7 +25,6 @@ def lock():
     pins = {
         "omissionbench": json.loads(get(f"{HF}/api/{BENCH}"))["sha"],
         "aci": gh("wyim/aci-bench"),
-        "mts": gh("abachaa/MTS-Dialog"),
     }
     LOCK.write_text(json.dumps(pins, indent=2) + "\n")
     return pins
@@ -47,9 +46,6 @@ def main():
     aci = f"https://raw.githubusercontent.com/wyim/aci-bench/{pins['aci']}/data/challenge_data"
     # Only the official train split: OmissionBench draws its ACI visits from the others.
     jobs.append((f"{aci}/train.csv", RAW / "aci" / "train.csv"))
-    mts = f"https://raw.githubusercontent.com/abachaa/MTS-Dialog/{pins['mts']}/Main-Dataset"
-    for split in ("TrainingSet", "ValidationSet"):
-        jobs.append((f"{mts}/MTS-Dialog-{split}.csv", RAW / "mts" / f"{split}.csv"))
 
     def save(job):
         src, dst = job
