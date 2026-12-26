@@ -50,7 +50,7 @@ def main():
     rng = random.Random(0)
     aci = sorted(visits("aci"), key=lambda v: v["id"])
     random.Random(7).shuffle(aci)
-    dev = [v for i, v in enumerate(aci) if i % FOLDS == a.fold]
+    dev = [v for i, v in enumerate(aci) if i % FOLDS == max(a.fold, 0)]  # seen in training when fold is -1
     train = [v for i, v in enumerate(aci) if i % FOLDS != a.fold] + visits("mts")
     if not dev or len(train) < 2:
         raise SystemExit("no labelled visits for this fold; run scripts/label_teacher.py first")
@@ -73,7 +73,7 @@ def main():
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
                 opt.step(), sched.step(), opt.zero_grad()
         print(f"epoch {ep + 1} {time.time() - t:.0f}s dev {evaluate(model, tok, dev, a.device)}", flush=True)
-    out = ROOT / "models" / f"finder-fold{a.fold}"
+    out = ROOT / "models" / ("finder" if a.fold < 0 else f"finder-fold{a.fold}")
     model.save(out, tok)
     (out / "dev_preds.json").write_text(json.dumps({v["id"]: dict(zip(("lines", "harm", "noted", "p_harm", "p_noted"), predict(model, tok, v, a.device))) for v in dev}))
 

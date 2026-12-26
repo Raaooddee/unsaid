@@ -41,6 +41,18 @@ def score(model, tok, ex, size=8):
     return out
 
 
+def drop_doubtful(model, tok, ex, limit=2.0):
+    """Remove 'missing' examples that the untrained model is confident are still in the note.
+
+    Usually the fact is restated in a sentence the labeller did not link. Used on training examples only,
+    so the held-out numbers keep their noise and are not flattered.
+    """
+    gone = [e for e in ex if not e["recorded"]]
+    bad = {id(e) for e, z in zip(gone, score(model, tok, gone)) if z > limit}
+    print(f"dropped {len(bad)} of {len(gone)} 'missing' examples as doubtful", flush=True)
+    return [e for e in ex if id(e) not in bad]
+
+
 def auc(scores, labels):
     """Chance that a recorded line outscores a missing one."""
     pos, neg = [s for s, y in zip(scores, labels) if y], [s for s, y in zip(scores, labels) if not y]
@@ -49,7 +61,7 @@ def auc(scores, labels):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--fold", type=int, required=True)
+    ap.add_argument("--fold", type=int, required=True, help="visits to hold out; -1 trains the final model on everything")
     ap.add_argument("--epochs", type=int, default=2)
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--batch", type=int, default=8)
@@ -61,7 +73,8 @@ def main():
     rng = random.Random(0)
     aci = sorted(visits("aci"), key=lambda v: v["id"])
     random.Random(7).shuffle(aci)
-    dev_v = [v for i, v in enumerate(aci) if i % FOLDS == a.fold]
+    # The final model has nothing held out; it still reports on fold 0, which it has seen, as a sanity check only.
+    dev_v = [v for i, v in enumerate(aci) if i % FOLDS == max(a.fold, 0)]
     train_v = [v for i, v in enumerate(aci) if i % FOLDS != a.fold]
     train = [e for v in train_v for e in checker_examples(v, n=8, recorded_per_note=3)]
     train += [e for v in visits("mts") for e in checker_examples(v, n=2, recorded_per_note=2)]
@@ -69,12 +82,12 @@ def main():
     if not train or not dev:
         raise SystemExit("no labelled visits for this fold; run scripts/label_teacher.py first")
     y = [e["recorded"] for e in dev]
+    tok, model = load(device=a.device)
+    train = drop_doubtful(model, tok, train)
     # Missing lines are rarer than recorded ones; weight them up so both kinds of mistake cost the same.
     pos = sum(e["recorded"] for e in train)
     weight = torch.tensor([pos / max(len(train) - pos, 1), 1.0], device=a.device)
     print(f"train {len(train)} ({pos} recorded) from {len(train_v)}+ visits, dev {len(dev)} from {len(dev_v)}", flush=True)
-
-    tok, model = load(device=a.device)
     print(f"untrained dev AUC {auc(score(model, tok, dev), y):.3f}", flush=True)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.01)
     total = min(a.max_steps, a.epochs * math.ceil(len(train) / a.batch))
@@ -98,7 +111,7 @@ def main():
                 print(f"step {step}/{total} loss {loss.item():.3f} {(time.time() - t) / step:.2f}s/step", flush=True)
         s = score(model, tok, dev)
         print(f"epoch {ep + 1} dev AUC {auc(s, y):.3f}", flush=True)
-    out = ROOT / "models" / f"checker-fold{a.fold}"
+    out = ROOT / "models" / ("checker" if a.fold < 0 else f"checker-fold{a.fold}")
     model.save_pretrained(out), tok.save_pretrained(out)
     (out / "dev_scores.json").write_text(json.dumps([{"visit": e["visit"], "recorded": e["recorded"], "score": x} for e, x in zip(dev, s)]))
 
