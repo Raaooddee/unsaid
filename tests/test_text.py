@@ -1,4 +1,4 @@
-from unsaid.text import delete_spans, note_spans, units
+from unsaid.text import delete_spans, informative, is_heading, note_spans, units
 
 
 def test_units_handle_all_three_transcript_styles():
@@ -26,3 +26,22 @@ def test_deleting_a_sentence_leaves_the_rest_untouched():
 
 def test_empty_input():
     assert units("") == [] and note_spans("") == []
+
+
+def test_only_lines_that_can_carry_a_fact_are_kept():
+    us = units("""Doctor: Any fever or chills?
+Patient: No.
+Doctor: Okay.
+Patient: Mm-hmm.
+Doctor: I want you to stop the ibuprofen, okay?
+Patient: You got it.
+Doctor: When did it start?
+Patient: Monday.
+Doctor: Do you have any allergies to medicines?""")
+    # An unanswered final question is kept: the note may need to say it was asked.
+    assert [us[i]["text"] for i in informative(us)] == ["No.", "I want you to stop the ibuprofen, okay?", "Monday.", "Do you have any allergies to medicines?"]
+
+
+def test_headings():
+    assert is_heading("HISTORY OF PRESENT ILLNESS") and is_heading("Social history:")
+    assert not is_heading("Arthritis.") and not is_heading("No known drug allergies.")

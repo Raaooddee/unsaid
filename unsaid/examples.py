@@ -1,6 +1,5 @@
 """Turn labelled visits into training examples whose answers are known by construction."""
 import random
-import re
 
 from unsaid.text import delete_spans, note_spans
 
@@ -33,30 +32,37 @@ def repair(visit):
 
 
 def variants(visit, rng, n):
-    """Yield (note, missing facts): the repaired note, then copies with one fact fully removed."""
+    """Yield (note, missing facts, damaged facts): the repaired note, then copies with one fact removed.
+
+    A damaged fact lost some of its sentences but not all, so its true label is unknown.
+    """
     note, located = repair(visit)
-    yield note, []
-    order = sorted(located, key=lambda x: ("CSP".index(x[0]["imp"]), rng.random()))
+    yield note, [], []
+    # Only remove facts the labeller located in the original note. When it found none, the note may still
+    # state the fact somewhere, so a removal could not be trusted.
+    order = sorted((x for x in located if x[0]["sents"]), key=lambda x: ("CSP".index(x[0]["imp"]), rng.random()))
     for f, spans in order[:n]:
         gone = set(spans)
         # Deleting a sentence can take neighbours with it, so every fact left without a home is missing.
-        yield delete_spans(note, gone), [g for g, s in located if set(s) <= gone]
+        yield (delete_spans(note, gone), [g for g, s in located if set(s) <= gone],
+               [g for g, s in located if set(s) & gone and not set(s) <= gone])
 
 
-def unit_labels(visit, missing):
-    """{unit index: 1 if every fact said there is recorded, else 0}, for units that carry a fact."""
-    lost = {id(f) for f in missing}
+def unit_labels(visit, missing, damaged=()):
+    """{unit index: 1 if what was said there is recorded, else 0}; units with an unknown answer are left out."""
+    lost, unsure = {id(f) for f in missing}, {u for f in damaged for u in f["units"]}
     out = {}
     for f in visit["facts"]:
         for u in f["units"]:
-            out[u] = min(out.get(u, 1), int(id(f) not in lost))
+            if u not in unsure:
+                out[u] = min(out.get(u, 1), int(id(f) not in lost))
     return out
 
 
 def checker_examples(visit, seed=0, n=12, recorded_per_note=6):
     rng = random.Random(f"{seed}-{visit['id']}")
-    for note, missing in variants(visit, rng, n):
-        labels = unit_labels(visit, missing)
+    for note, missing, damaged in variants(visit, rng, n):
+        labels = unit_labels(visit, missing, damaged)
         gone = [u for u, y in labels.items() if y == 0]
         kept = [u for u, y in labels.items() if y == 1]
         for u in gone + rng.sample(kept, min(recorded_per_note, len(kept))):
@@ -72,7 +78,6 @@ def finder_labels(visit):
     return out
 
 
-def usable(visit, min_facts=3):
-    """Drop visits the labeller plainly failed on."""
-    rows = len(visit["facts"]) + visit["bad_rows"]
-    return len(visit["facts"]) >= min_facts and visit["bad_rows"] <= 0.3 * rows and bool(re.search(r"\w", visit["note"]))
+def usable(visit):
+    """Drop visits where the labeller skipped much of the transcript or note."""
+    return len(visit["facts"]) >= 3 and visit["aligned"] >= 0.9

@@ -46,3 +46,33 @@ def delete_spans(note, spans):
     for a, b in sorted(spans, reverse=True):
         note = note[:a].rstrip(" ") + (" " if note[b:b + 1] not in ("", "\n") and a and note[a - 1] != "\n" else "") + note[b:].lstrip(" ")
     return re.sub(r"\n{3,}", "\n\n", note).strip()
+
+
+_TAG = re.compile(r"[,.\s]*\b(okay|ok|all right|alright|right|yeah|you know)\s*\?+\s*$", re.I)
+_FILLER = re.compile(
+    r"\b(mm-?hmm|mm|uh-huh|uh|um|hmm|oh|ah|okay|ok|all right|alright|right|sure|yes|yeah|yep|yup|no|nope|perfect|great|good|nice|"
+    r"thanks?|thank you|you got it|got it|sounds good|that sounds good|i see|i understand|bye|hi|hello|well|so|and|please|doctor)\b", re.I)
+
+
+def is_question(text):
+    return _TAG.sub("", text).rstrip().endswith("?")
+
+
+def informative(us):
+    """Indexes of lines that can carry a fact.
+
+    A question is skipped because its answer line keeps it as context. A bare 'yes' or 'no' counts only as an answer.
+    """
+    keep = []
+    for i, u in enumerate(us):
+        answered = is_question(u["text"]) and i + 1 < len(us) and us[i + 1]["speaker"] != u["speaker"]
+        is_answer = i > 0 and is_question(us[i - 1]["text"]) and us[i - 1]["speaker"] != u["speaker"]
+        words = re.findall(r"\w+", _FILLER.sub(" ", _TAG.sub("", u["text"])))
+        if not answered and (len(words) >= 3 or is_answer):
+            keep.append(i)
+    return keep
+
+
+def is_heading(sentence):
+    s = sentence.strip()
+    return s.isupper() or (s.endswith(":") and len(s.split()) <= 6)

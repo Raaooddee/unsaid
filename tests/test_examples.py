@@ -23,12 +23,12 @@ def test_repair_adds_only_what_was_missing():
 
 def test_a_removed_fact_is_gone_everywhere_and_nothing_else_is():
     clean, *rest = variants(VISIT, random.Random(0), 3)
-    assert clean[1] == []
-    for note, missing in rest:
+    assert clean[1:] == ([], [])
+    for note, missing, _ in rest:
         gone = {f["fact"] for f in missing}
         assert ("aspirin" in note) == ("Takes aspirin." not in gone)
         assert ("cough" in note) == ("Has a cough." not in gone)
-        assert ("penicillin" in note) == ("Allergic to penicillin." not in gone)
+        assert "penicillin" in note  # it was not located in the original, so it is never removed
         assert len(gone) == 1
 
 
@@ -38,3 +38,10 @@ def test_labels():
     ex = list(checker_examples(VISIT))
     assert {e["recorded"] for e in ex} == {0, 1}
     assert all("hello" not in e["line"].split(">>")[1] for e in ex)
+
+
+def test_partly_removed_facts_are_left_unlabelled():
+    v = {**VISIT, "facts": [{"imp": "C", "units": [1], "sents": [2], "fact": ""}, {"imp": "S", "units": [2], "sents": [2, 4], "fact": ""}]}
+    _, (note, missing, damaged) = variants(v, random.Random(0), 1)
+    assert "He takes aspirin" not in note
+    assert unit_labels(v, missing, damaged) == {1: 0}

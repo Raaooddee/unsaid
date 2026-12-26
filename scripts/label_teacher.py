@@ -9,50 +9,129 @@ import re
 import time
 from pathlib import Path
 
-from unsaid.text import note_spans, units
+from unsaid.text import informative, is_heading, is_question, note_spans, units
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "raw" / "labels"
-PROMPT = """You are auditing a medical note against the visit it came from.
+ALIGN = """Below are a doctor visit and the note written about it.
 
-TRANSCRIPT (numbered lines)
+VISIT
 {t}
 
-NOTE (numbered sentences)
+NOTE
 {n}
 
-List the distinct clinical facts the TRANSCRIPT establishes that a complete note should record: symptoms and their timing, relevant negatives, history, medicines and doses, allergies, social and family history, exam findings, results, diagnoses, plans, safety advice. Skip small talk. One fact per row, at most {k} rows, most important first.
+For each NOTE sentence, give the VISIT lines where that information was actually said. Compare the meaning, not the position: N4 usually does not match T4. When the information is in a patient's answer, give the answer line. Use "none" for headings or anything not said in the visit.
 
-Row format, four fields separated by |
-importance | transcript lines | note sentences | fact
+Write one row per note sentence, in order, like this:
+N1: none
+N2: T31
+N3: T8, T10
 
-importance: C if leaving it out could change diagnosis, treatment or safety; S if useful but unlikely to change care; P if minor.
-transcript lines: the line numbers that state the fact, e.g. 12,13
-note sentences: EVERY note sentence number that states or implies the fact, or 0 if the note does not record it.
-fact: one short sentence.
+Rows:"""
+HARM = """Below is a doctor visit.
 
-Output only the rows."""
-ROW = re.compile(r"^\s*([CSP])\s*\|\s*([\d,\s-]+)\|\s*([\d,\s-]+)\|\s*(.+?)\s*$")
+VISIT
+{t}
+
+A medical note was written about this visit. I will name one line, and you say how much harm could follow if the note left out what that line says.
+0 = none: small talk, acknowledgement, instructions to a computer.
+3 = little: routine detail, a routine negative, a normal finding.
+6 = moderate: relevant history or symptom that a later clinician would want.
+9 = severe: it could change the diagnosis, delay urgent action or make treatment unsafe, such as a drug allergy, a new or changed medicine, not taking a prescribed medicine, an alarming symptom, or a key abnormal finding.
+
+"""
+HARM_Q = """Line T{i}: {x}
+Harm if left out, 0 to 9. Answer with one digit."""
+CRITICAL = 5.5  # expected harm at or above this is a critical line
+MAX_SHARE = 0.3  # and never more than this share of a visit
 
 
-def numbers(s):
-    out = set()
-    for a, b in re.findall(r"(\d+)(?:\s*-\s*(\d+))?", s):
-        out |= set(range(int(a), min(int(b or a), int(a) + 8) + 1))
-    return sorted(out)
+STATE = """Below is a doctor visit.
+
+VISIT
+{t}
+
+Rewrite what is said in each of these lines as one short sentence for a medical note, using only what the visit says: {ids}
+
+One row per line, like this:
+T7: The patient denies fever.
+
+Rows:"""
 
 
-def parse(text, n_units, n_sents):
-    """Keep only rows whose line numbers really exist; the model's word is not trusted."""
-    facts, bad = [], 0
-    for line in filter(str.strip, text.splitlines()):
-        m = ROW.match(line)
-        ev, ns = (numbers(m[2]), numbers(m[3])) if m else ([], [])
-        if not m or not ev or not ns or ev[0] < 1 or ev[-1] > n_units or ns[-1] > n_sents:
-            bad += 1
-            continue
-        facts.append({"imp": m[1], "units": [i - 1 for i in ev], "sents": [i - 1 for i in ns if i], "fact": m[4]})
-    return facts, bad
+def rows(text, prefix, n):
+    """{index: value} for rows whose id exists. Repeated or invented ids are ignored."""
+    out = {}
+    for m in re.finditer(rf"^\W*{prefix}(\d+)\s*:\s*(.+?)\s*$", text, re.M):
+        i = int(m[1]) - 1
+        if 0 <= i < n and i not in out:
+            out[i] = m[2]
+    return out
+
+
+def ids(text, prefix, n):
+    """Distinct zero-based ids in the order the model gave them; ids that do not exist are dropped."""
+    return list(dict.fromkeys(int(i) - 1 for i in re.findall(rf"{prefix}(\d+)", text) if 1 <= int(i) <= n))
+
+
+MAX_LINKS = 10  # a sentence tied to more lines than this is a vague summary, not a record of any one of them
+
+
+def critical_lines(harm, n):
+    """Lines with high expected harm, worst first, capped so 'critical' keeps its meaning."""
+    top = sorted((i for i, h in harm.items() if h >= CRITICAL), key=lambda i: -harm[i])
+    return top[: max(1, round(MAX_SHARE * n))]
+
+
+def combine(align, critical, state, us, keep, sentences):
+    """One entry per line worth recording, with the note sentences that record it."""
+    sents = {}
+    for s, v in rows(align, "N", len(sentences)).items():
+        lines = [i for i in ids(v, "T", len(us)) if i in keep]
+        if len(lines) <= MAX_LINKS and not is_heading(sentences[s]):
+            for i in lines:
+                sents.setdefault(i, []).append(s)
+    said = rows(state, "T", len(us))
+    return [{"imp": "C" if u in critical else "S", "units": [u], "sents": sents.get(u, []), "fact": said.get(u, "")}
+            for u in keep if u in sents or (u in critical and u in said)], sents
+
+
+def harm_scores(model, tok, prefix, lines):
+    """Expected 0-9 harm per line, read from the probabilities of the ten digits.
+
+    The visit is processed once and its cache reused, so each line costs only a short question.
+    """
+    import copy
+
+    import mlx.core as mx
+    from mlx_lm.models.cache import make_prompt_cache
+
+    def chat(q):
+        return tok.apply_chat_template([{"role": "user", "content": prefix + q}], add_generation_prompt=True, enable_thinking=False)
+
+    full = {i: chat(HARM_Q.format(i=i + 1, x=x)) for i, x in lines.items()}
+    first = next(iter(full.values()))
+    shared = min((next((k for k, (a, b) in enumerate(zip(first, f)) if a != b), len(first) - 1) for f in full.values()), default=0)
+    shared = min(shared, *(len(f) - 1 for f in full.values()))
+    cache = make_prompt_cache(model)
+    for s in range(0, shared, 512):
+        model(mx.array(first[s:min(s + 512, shared)])[None], cache=cache)
+        mx.eval([c.state for c in cache])
+    digits = mx.array([tok.encode(str(d), add_special_tokens=False)[-1] for d in range(10)])
+    out = {}
+    for i, f in full.items():
+        logits = model(mx.array(f[shared:])[None], cache=copy.deepcopy(cache))[0, -1, digits]
+        out[i] = round(float((mx.softmax(logits.astype(mx.float32)) * mx.arange(10)).sum()), 2)
+    return out
+
+
+def spoken(us, i):
+    """The line in quotes, with the question it answers: 'yes, I am' means nothing alone."""
+    line = f'"{us[i]["text"]}"'
+    if i and is_question(us[i - 1]["text"]) and us[i - 1]["speaker"] != us[i]["speaker"]:
+        return f'{line} (answering "{us[i - 1]["text"]}")'
+    return line
 
 
 def visits():
@@ -78,17 +157,29 @@ def main():
     todo = [v for v in visits() if v[0].startswith(a.source) and v[0] not in done][: a.limit]
     for vid, dialogue, note in todo:
         us, sp = units(dialogue), note_spans(note)
-        prompt = PROMPT.format(
-            t="\n".join(f"{i}. {u['speaker']}: {u['text']}" for i, u in enumerate(us, 1)),
-            n="\n".join(f"{i}. {note[x:y]}" for i, (x, y) in enumerate(sp, 1)),
-            k=40 if a.source == "aci" else 15)
-        msg = tok.apply_chat_template([{"role": "user", "content": prompt}], add_generation_prompt=True, enable_thinking=False)
-        t = time.time()
-        raw = generate(model, tok, msg, max_tokens=2600 if a.source == "aci" else 900)
-        facts, bad = parse(raw, len(us), len(sp))
+        keep = informative(us)
+        sentences = [note[x:y] for x, y in sp]
+        t = "\n".join((f"T{i + 1}. " if i in keep else "   ") + f"{u['speaker']}: {u['text']}" for i, u in enumerate(us))
+        n = "\n".join(f"N{i}. {x}" for i, x in enumerate(sentences, 1) if not is_heading(x))
+        real = sum(not is_heading(x) for x in sentences)
+
+        def ask(prompt, budget):
+            msg = tok.apply_chat_template([{"role": "user", "content": prompt}], add_generation_prompt=True, enable_thinking=False)
+            return generate(model, tok, msg, max_tokens=budget)
+
+        t0 = time.time()
+        align = ask(ALIGN.format(t=t, n=n), 60 + 24 * len(sp))
+        harm = harm_scores(model, tok, HARM.format(t=t), {i: spoken(us, i) for i in keep})
+        critical = critical_lines(harm, len(keep))
+        _, sents = combine(align, critical, "", us, keep, sentences)
+        lost = [u for u in critical if u not in sents]
+        state = ask(STATE.format(t=t, ids=", ".join(f"T{u + 1}" for u in lost)), 60 + 45 * len(lost)) if lost else ""
+        facts, _ = combine(align, critical, state, us, keep, sentences)
+        aligned = len(rows(align, "N", len(sp))) / max(real, 1)
         with path.open("a") as f:
-            f.write(json.dumps({"id": vid, "note": note, "units": us, "facts": facts, "bad_rows": bad, "raw": raw}) + "\n")
-        print(vid, f"{time.time() - t:.0f}s units={len(us)} sents={len(sp)} facts={len(facts)} bad={bad}", flush=True)
+            f.write(json.dumps({"id": vid, "note": note, "units": us, "facts": facts, "aligned": aligned, "harm": harm, "raw": [align, state]}) + "\n")
+        print(vid, f"{time.time() - t0:.0f}s lines={len(us)} informative={len(keep)} facts={len(facts)} critical={len(critical)} "
+              f"unrecorded={len(lost)} aligned={aligned:.2f}", flush=True)
 
 
 if __name__ == "__main__":
