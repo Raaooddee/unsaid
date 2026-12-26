@@ -63,7 +63,7 @@ def auc(scores, labels):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--fold", type=int, required=True, help="visits to hold out; -1 trains the final model on everything")
-    ap.add_argument("--epochs", type=int, default=2)
+    ap.add_argument("--epochs", type=int, default=1)
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--device", default="mps")
