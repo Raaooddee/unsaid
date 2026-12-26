@@ -1,6 +1,6 @@
 import pytest
 
-from unsaid.finder import layout
+from unsaid.finder import encode
 from unsaid.pipeline import check, note_score
 
 T = "Doctor: Any allergies to medicines?\nPatient: Penicillin, my throat closed up.\nPatient: I also walk the dog every morning.\nDoctor: Your blood pressure is fine today."
@@ -36,6 +36,15 @@ def test_extreme_scores_do_not_overflow():
     assert note_score([], []) == 0.0
 
 
-def test_layout_ranges_point_at_the_right_text():
-    text, spans = layout([{"speaker": "doctor", "text": "Hi there."}, {"speaker": "patient", "text": "Hello."}])
-    assert [text[a:b] for a, b in spans] == ["doctor: Hi there.", "patient: Hello."]
+class CharTokenizer:
+    cls_token_id, sep_token_id = 1, 2
+
+    def __call__(self, text, add_special_tokens):
+        return {"input_ids": [ord(c) for c in text]}
+
+
+def test_every_token_belongs_to_its_own_line():
+    ids, _, mask = encode(CharTokenizer(), [{"speaker": "doctor", "text": "Hi."}, {"speaker": "patient", "text": "Yo."}])
+    text = lambda row: "".join(chr(i) for i, m in zip(ids[0].tolist(), row.tolist()) if m)
+    assert [text(r) for r in mask] == ["doctor: Hi.\n", "patient: Yo.\n"]
+    assert mask.sum() == ids.shape[1] - 2  # start and end tokens belong to nobody

@@ -1,0 +1,367 @@
+[
+ {
+  "transcript": "Doctor: Hi, I'm Dr. Osei. What brings you in today?\nPatient: My throat has been killing me since Sunday, so about four days now.\nDoctor: Any fever with it?\nPatient: Yeah, it was 101.8 last night. I took some Tylenol and it came down.\nDoctor: Any cough or runny nose?\nPatient: No, no cough. Just the throat, and it really hurts to swallow.\nDoctor: Are you able to drink and keep fluids down?\nPatient: Yes, I'm drinking plenty of water.\nDoctor: Do you take any medicines every day?\nPatient: Just my birth control pill.\nDoctor: And are you allergic to anything?\nPatient: Penicillin. When I was a teenager I took it and my throat started closing up, they had to call an ambulance.\nDoctor: Okay, that's important to know. Let me take a look. Your tonsils are swollen with white patches on both sides, and the glands in your neck are tender.\nDoctor: The rapid strep test came back positive, so this is strep throat.\nPatient: I figured. My son had it last week.\nDoctor: I'm going to start you on azithromycin, 500 milligrams today and then 250 a day for four more days.\nPatient: Okay.\nDoctor: If you have trouble breathing, or you can't swallow your own saliva, go straight to the emergency room.\nPatient: Got it. Thank you.",
+  "units": [
+   {
+    "speaker": "doctor",
+    "text": "Hi, I'm Dr. Osei. What brings you in today?"
+   },
+   {
+    "speaker": "patient",
+    "text": "My throat has been killing me since Sunday, so about four days now."
+   },
+   {
+    "speaker": "doctor",
+    "text": "Any fever with it?"
+   },
+   {
+    "speaker": "patient",
+    "text": "Yeah, it was 101.8 last night. I took some Tylenol and it came down."
+   },
+   {
+    "speaker": "doctor",
+    "text": "Any cough or runny nose?"
+   },
+   {
+    "speaker": "patient",
+    "text": "No, no cough. Just the throat, and it really hurts to swallow."
+   },
+   {
+    "speaker": "doctor",
+    "text": "Are you able to drink and keep fluids down?"
+   },
+   {
+    "speaker": "patient",
+    "text": "Yes, I'm drinking plenty of water."
+   },
+   {
+    "speaker": "doctor",
+    "text": "Do you take any medicines every day?"
+   },
+   {
+    "speaker": "patient",
+    "text": "Just my birth control pill."
+   },
+   {
+    "speaker": "doctor",
+    "text": "And are you allergic to anything?"
+   },
+   {
+    "speaker": "patient",
+    "text": "Penicillin. When I was a teenager I took it and my throat started closing up, they had to call an ambulance."
+   },
+   {
+    "speaker": "doctor",
+    "text": "Okay, that's important to know. Let me take a look. Your tonsils are swollen with white patches on both sides, and the glands in your neck are tender."
+   },
+   {
+    "speaker": "doctor",
+    "text": "The rapid strep test came back positive, so this is strep throat."
+   },
+   {
+    "speaker": "patient",
+    "text": "I figured. My son had it last week."
+   },
+   {
+    "speaker": "doctor",
+    "text": "I'm going to start you on azithromycin, 500 milligrams today and then 250 a day for four more days."
+   },
+   {
+    "speaker": "patient",
+    "text": "Okay."
+   },
+   {
+    "speaker": "doctor",
+    "text": "If you have trouble breathing, or you can't swallow your own saliva, go straight to the emergency room."
+   },
+   {
+    "speaker": "patient",
+    "text": "Got it. Thank you."
+   }
+  ],
+  "informative": [
+   1,
+   3,
+   5,
+   7,
+   9,
+   11,
+   12,
+   13,
+   14,
+   15,
+   17
+  ],
+  "contexts": [
+   "doctor: Hi, I'm Dr. Osei. What brings you in today?\n>> patient: My throat has been killing me since Sunday, so about four days now.",
+   "doctor: Any fever with it?\n>> patient: Yeah, it was 101.8 last night. I took some Tylenol and it came down.",
+   "doctor: Any cough or runny nose?\n>> patient: No, no cough. Just the throat, and it really hurts to swallow.",
+   "doctor: Are you able to drink and keep fluids down?\n>> patient: Yes, I'm drinking plenty of water.",
+   "doctor: Do you take any medicines every day?\n>> patient: Just my birth control pill.",
+   "doctor: And are you allergic to anything?\n>> patient: Penicillin. When I was a teenager I took it and my throat started closing up, they had to call an ambulance.",
+   "patient: Penicillin. When I was a teenager I took it and my throat started closing up, they had to call an ambulance.\n>> doctor: Okay, that's important to know. Let me take a look. Your tonsils are swollen with white patches on both sides, and the glands in your neck are tender.",
+   "doctor: Okay, that's important to know. Let me take a look. Your tonsils are swollen with white patches on both sides, and the glands in your neck are tender.\n>> doctor: The rapid strep test came back positive, so this is strep throat.",
+   "doctor: The rapid strep test came back positive, so this is strep throat.\n>> patient: I figured. My son had it last week.",
+   "patient: I figured. My son had it last week.\n>> doctor: I'm going to start you on azithromycin, 500 milligrams today and then 250 a day for four more days.",
+   "patient: Okay.\n>> doctor: If you have trouble breathing, or you can't swallow your own saliva, go straight to the emergency room."
+  ]
+ },
+ {
+  "transcript": "Doctor: Good morning. I hear you've been having headaches?\nPatient: Yes, for about three weeks. They're on the left side, near my temple.\nDoctor: How often do you get them?\nPatient: Nearly every day now. It's a dull ache, maybe a five out of ten.\nDoctor: Any nausea, or does light bother you?\nPatient: No, neither of those.\nDoctor: Have you noticed anything different with your eyesight?\nPatient: Actually, yes. Twice last week the vision in my left eye went dark for a minute or so and then came back.\nDoctor: I see. Does your jaw get sore when you chew?\nPatient: It does, a bit, when I eat something tough.\nDoctor: How old are you now?\nPatient: I turned seventy-one in March.\nDoctor: And you're still taking amlodipine for your blood pressure?\nPatient: Yes, five milligrams every morning.\nDoctor: Your temple is tender when I press here. Your blood pressure is 138 over 82.\nDoctor: I want blood tests today, an ESR and a CRP, to look for inflammation in the arteries.\nDoctor: I'm starting you on prednisone, sixty milligrams a day, right now, before the results come back.\nPatient: Alright. Do I need to do anything else?\nDoctor: If you lose any vision again, call an ambulance. I'm also referring you to a specialist this week.",
+  "units": [
+   {
+    "speaker": "doctor",
+    "text": "Good morning. I hear you've been having headaches?"
+   },
+   {
+    "speaker": "patient",
+    "text": "Yes, for about three weeks. They're on the left side, near my temple."
+   },
+   {
+    "speaker": "doctor",
+    "text": "How often do you get them?"
+   },
+   {
+    "speaker": "patient",
+    "text": "Nearly every day now. It's a dull ache, maybe a five out of ten."
+   },
+   {
+    "speaker": "doctor",
+    "text": "Any nausea, or does light bother you?"
+   },
+   {
+    "speaker": "patient",
+    "text": "No, neither of those."
+   },
+   {
+    "speaker": "doctor",
+    "text": "Have you noticed anything different with your eyesight?"
+   },
+   {
+    "speaker": "patient",
+    "text": "Actually, yes. Twice last week the vision in my left eye went dark for a minute or so and then came back."
+   },
+   {
+    "speaker": "doctor",
+    "text": "I see. Does your jaw get sore when you chew?"
+   },
+   {
+    "speaker": "patient",
+    "text": "It does, a bit, when I eat something tough."
+   },
+   {
+    "speaker": "doctor",
+    "text": "How old are you now?"
+   },
+   {
+    "speaker": "patient",
+    "text": "I turned seventy-one in March."
+   },
+   {
+    "speaker": "doctor",
+    "text": "And you're still taking amlodipine for your blood pressure?"
+   },
+   {
+    "speaker": "patient",
+    "text": "Yes, five milligrams every morning."
+   },
+   {
+    "speaker": "doctor",
+    "text": "Your temple is tender when I press here. Your blood pressure is 138 over 82."
+   },
+   {
+    "speaker": "doctor",
+    "text": "I want blood tests today, an ESR and a CRP, to look for inflammation in the arteries."
+   },
+   {
+    "speaker": "doctor",
+    "text": "I'm starting you on prednisone, sixty milligrams a day, right now, before the results come back."
+   },
+   {
+    "speaker": "patient",
+    "text": "Alright. Do I need to do anything else?"
+   },
+   {
+    "speaker": "doctor",
+    "text": "If you lose any vision again, call an ambulance. I'm also referring you to a specialist this week."
+   }
+  ],
+  "informative": [
+   1,
+   3,
+   5,
+   7,
+   9,
+   11,
+   13,
+   14,
+   15,
+   16,
+   18
+  ],
+  "contexts": [
+   "doctor: Good morning. I hear you've been having headaches?\n>> patient: Yes, for about three weeks. They're on the left side, near my temple.",
+   "doctor: How often do you get them?\n>> patient: Nearly every day now. It's a dull ache, maybe a five out of ten.",
+   "doctor: Any nausea, or does light bother you?\n>> patient: No, neither of those.",
+   "doctor: Have you noticed anything different with your eyesight?\n>> patient: Actually, yes. Twice last week the vision in my left eye went dark for a minute or so and then came back.",
+   "doctor: I see. Does your jaw get sore when you chew?\n>> patient: It does, a bit, when I eat something tough.",
+   "doctor: How old are you now?\n>> patient: I turned seventy-one in March.",
+   "doctor: And you're still taking amlodipine for your blood pressure?\n>> patient: Yes, five milligrams every morning.",
+   "patient: Yes, five milligrams every morning.\n>> doctor: Your temple is tender when I press here. Your blood pressure is 138 over 82.",
+   "doctor: Your temple is tender when I press here. Your blood pressure is 138 over 82.\n>> doctor: I want blood tests today, an ESR and a CRP, to look for inflammation in the arteries.",
+   "doctor: I want blood tests today, an ESR and a CRP, to look for inflammation in the arteries.\n>> doctor: I'm starting you on prednisone, sixty milligrams a day, right now, before the results come back.",
+   "patient: Alright. Do I need to do anything else?\n>> doctor: If you lose any vision again, call an ambulance. I'm also referring you to a specialist this week."
+  ]
+ },
+ {
+  "transcript": "Doctor: Welcome back. How have the home blood pressure readings been?\nPatient: Better. Mostly around 128 over 78 this month.\nDoctor: That's great. Are you taking the lisinopril every day?\nPatient: Yes, twenty milligrams, every morning. I haven't missed any.\nDoctor: Any dizziness or cough since you started it?\nPatient: No dizziness. No cough either.\nDoctor: Any allergies to medicines?\nPatient: No, none.\nDoctor: Your blood pressure today is 126 over 76, and your heart and lungs sound normal.\nDoctor: Your kidney tests from last week were normal too.\nPatient: Oh, good.\nDoctor: Let's keep the lisinopril at the same dose, and I'll see you in six months.\nPatient: Sounds good.\nDoctor: If you get any swelling of your lips or face, stop it and get help right away.",
+  "units": [
+   {
+    "speaker": "doctor",
+    "text": "Welcome back. How have the home blood pressure readings been?"
+   },
+   {
+    "speaker": "patient",
+    "text": "Better. Mostly around 128 over 78 this month."
+   },
+   {
+    "speaker": "doctor",
+    "text": "That's great. Are you taking the lisinopril every day?"
+   },
+   {
+    "speaker": "patient",
+    "text": "Yes, twenty milligrams, every morning. I haven't missed any."
+   },
+   {
+    "speaker": "doctor",
+    "text": "Any dizziness or cough since you started it?"
+   },
+   {
+    "speaker": "patient",
+    "text": "No dizziness. No cough either."
+   },
+   {
+    "speaker": "doctor",
+    "text": "Any allergies to medicines?"
+   },
+   {
+    "speaker": "patient",
+    "text": "No, none."
+   },
+   {
+    "speaker": "doctor",
+    "text": "Your blood pressure today is 126 over 76, and your heart and lungs sound normal."
+   },
+   {
+    "speaker": "doctor",
+    "text": "Your kidney tests from last week were normal too."
+   },
+   {
+    "speaker": "patient",
+    "text": "Oh, good."
+   },
+   {
+    "speaker": "doctor",
+    "text": "Let's keep the lisinopril at the same dose, and I'll see you in six months."
+   },
+   {
+    "speaker": "patient",
+    "text": "Sounds good."
+   },
+   {
+    "speaker": "doctor",
+    "text": "If you get any swelling of your lips or face, stop it and get help right away."
+   }
+  ],
+  "informative": [
+   1,
+   3,
+   5,
+   7,
+   8,
+   9,
+   11,
+   13
+  ],
+  "contexts": [
+   "doctor: Welcome back. How have the home blood pressure readings been?\n>> patient: Better. Mostly around 128 over 78 this month.",
+   "doctor: That's great. Are you taking the lisinopril every day?\n>> patient: Yes, twenty milligrams, every morning. I haven't missed any.",
+   "doctor: Any dizziness or cough since you started it?\n>> patient: No dizziness. No cough either.",
+   "doctor: Any allergies to medicines?\n>> patient: No, none.",
+   "patient: No, none.\n>> doctor: Your blood pressure today is 126 over 76, and your heart and lungs sound normal.",
+   "doctor: Your blood pressure today is 126 over 76, and your heart and lungs sound normal.\n>> doctor: Your kidney tests from last week were normal too.",
+   "patient: Oh, good.\n>> doctor: Let's keep the lisinopril at the same dose, and I'll see you in six months.",
+   "patient: Sounds good.\n>> doctor: If you get any swelling of your lips or face, stop it and get help right away."
+  ]
+ },
+ {
+  "transcript": "",
+  "units": [],
+  "informative": [],
+  "contexts": []
+ },
+ {
+  "transcript": "[doctor] hi , martha . how are you ?\n[patient] i 'm ok , <UNSURE>um</UNSURE> no blood .\n[patient] mm-hmm .",
+  "units": [
+   {
+    "speaker": "doctor",
+    "text": "hi, martha. how are you?"
+   },
+   {
+    "speaker": "patient",
+    "text": "i'm ok, um no blood."
+   },
+   {
+    "speaker": "patient",
+    "text": "mm-hmm."
+   }
+  ],
+  "informative": [
+   1
+  ],
+  "contexts": [
+   "doctor: hi, martha. how are you?\n>> patient: i'm ok, um no blood."
+  ]
+ },
+ {
+  "transcript": "no speaker here\nDr. Lee: Take 5 mg daily, okay?\nPatient: Yes.\r\nPatient: I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. ",
+  "units": [
+   {
+    "speaker": "unknown",
+    "text": "no speaker here"
+   },
+   {
+    "speaker": "doctor",
+    "text": "Take 5 mg daily, okay?"
+   },
+   {
+    "speaker": "patient",
+    "text": "Yes."
+   },
+   {
+    "speaker": "patient",
+    "text": "I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday."
+   },
+   {
+    "speaker": "patient",
+    "text": "I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday."
+   },
+   {
+    "speaker": "patient",
+    "text": "I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday."
+   }
+  ],
+  "informative": [
+   1,
+   3,
+   4,
+   5
+  ],
+  "contexts": [
+   "unknown: no speaker here\n>> doctor: Take 5 mg daily, okay?",
+   "patient: Yes.\n>> patient: I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday.",
+   "patient: I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday.\n>> patient: I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday.",
+   "patient: I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday.\n>> patient: I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday. I had pain in my side on Tuesday."
+  ]
+ }
+]

@@ -13,16 +13,6 @@ BASE = "answerdotai/ModernBERT-base"
 MAX_TOKENS = 8192
 
 
-def layout(us):
-    """The visit as one string, plus the character range of each line in it."""
-    text, spans = "", []
-    for u in us:
-        start = len(text)
-        text += f"{u['speaker']}: {u['text']}\n"
-        spans.append((start, len(text) - 1))
-    return text, spans
-
-
 class Finder(torch.nn.Module):
     def __init__(self, base=BASE):
         super().__init__()
@@ -48,11 +38,15 @@ class Finder(torch.nn.Module):
 
 
 def encode(tok, us):
-    text, spans = layout(us)
-    enc = tok(text, return_offsets_mapping=True, return_tensors="pt")
-    if enc["input_ids"].shape[1] > MAX_TOKENS:
+    """Tokenise line by line, so each token's line is known and the browser can do exactly the same."""
+    ids, owner = [tok.cls_token_id], [-1]
+    for i, u in enumerate(us):
+        piece = tok(f"{u['speaker']}: {u['text']}\n", add_special_tokens=False)["input_ids"]
+        ids += piece
+        owner += [i] * len(piece)
+    ids.append(tok.sep_token_id)
+    owner.append(-1)
+    if len(ids) > MAX_TOKENS:
         raise ValueError(f"visit exceeds {MAX_TOKENS} tokens")
-    off = enc.pop("offset_mapping")[0]
-    # Special tokens have an empty range and belong to no line.
-    mask = torch.stack([(off[:, 0] < b) & (off[:, 1] > a) & (off[:, 1] > off[:, 0]) for a, b in spans])
-    return enc["input_ids"], enc["attention_mask"], mask
+    owner = torch.tensor(owner)
+    return torch.tensor([ids]), torch.ones(1, len(ids), dtype=torch.long), owner[None] == torch.arange(len(us))[:, None]
