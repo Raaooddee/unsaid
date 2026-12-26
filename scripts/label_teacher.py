@@ -168,7 +168,7 @@ def main():
             return generate(model, tok, msg, max_tokens=budget)
 
         t0 = time.time()
-        align = ask(ALIGN.format(t=t, n=n), 60 + 24 * len(sp))
+        align = ask(ALIGN.format(t=t, n=n), 60 + 48 * len(sp))
         harm = harm_scores(model, tok, HARM.format(t=t), {i: spoken(us, i) for i in keep})
         critical = critical_lines(harm, len(keep))
         _, sents = combine(align, critical, "", us, keep, sentences)
