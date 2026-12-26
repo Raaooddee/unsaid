@@ -20,10 +20,12 @@ from unsaid.examples import context, variants
 from unsaid.finder import Finder, encode
 from unsaid.pipeline import missing_probability
 from unsaid.scoring import bootstrap_ci, detection_at, paired_discrimination, rate
+from unsaid.shipped import ShippedChecker, ShippedFinder
 from unsaid.text import informative, units
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNS, CUTOFFS = ROOT / "runs", ROOT / "data" / "thresholds.json"
+ONNX = ROOT / "models" / "onnx"
 TOP_K = 20  # only the most dangerous lines are checked, in the evaluation and in the app
 FALSE_ALARM_BUDGET = 0.062  # the published method we compare against runs at 6.2%
 
@@ -36,19 +38,21 @@ def find(model, tok, us, device):
 
 
 @torch.no_grad()
-def verify(model, tok, note, lines, batch=20):
+def verify(model, tok, note, lines, batch=4):  # 4 as in the browser: int8 scaling depends on what shares a batch
     out = []
     for i in range(0, len(lines), batch):
         out += checker.log_odds(model, tok, [note] * len(lines[i:i + batch]), lines[i:i + batch]).tolist()
     return out
 
 
-def score_notes(items, checker_path, finder_path, device, log):
+def score_notes(items, checker_path, finder_path, device, log, shipped=False):
     """items: (visit key, units, note id, note). Returns one record per note."""
     ftok = checker.AutoTokenizer.from_pretrained(finder_path)
     fm = Finder.load(finder_path).to(device).eval()
     ctok, cm = checker.load(checker_path, device)
     cm.eval()
+    if shipped:
+        fm, cm = ShippedFinder(ONNX / "finder.int8.onnx"), ShippedChecker(ONNX / "checker.int8.onnx", cm.config)
     found, out, t = {}, [], time.time()
     for n, (key, us, nid, note) in enumerate(items, 1):
         if key not in found:
@@ -117,8 +121,8 @@ def test(a):
             if nid not in seen:
                 seen.add(nid)
                 items.append((p["key"], us, nid, note))
-    recs, sec = score_notes(items, a.checker, a.finder, a.device, "test")
-    (RUNS / "test_scores.json").write_text(json.dumps({"seconds_per_note": sec, "device": a.device, "records": recs}))
+    recs, sec = score_notes(items, a.checker, a.finder, "cpu", "test", shipped=True)
+    (RUNS / "test_scores.json").write_text(json.dumps({"seconds_per_note": sec, "device": "cpu, int8", "records": recs}))
     report(a)
 
 

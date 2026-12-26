@@ -14,6 +14,7 @@ from unsaid.examples import checker_examples, usable
 
 ROOT = Path(__file__).resolve().parents[1]
 FOLDS = 5
+MICRO = 2  # notes per forward pass; gradients add up to the full batch, so a 16 GB Mac can train on long notes
 
 
 def visits(source):
@@ -89,6 +90,8 @@ def main():
     weight = torch.tensor([pos / max(len(train) - pos, 1), 1.0], device=a.device)
     print(f"train {len(train)} ({pos} recorded) from {len(train_v)}+ visits, dev {len(dev)} from {len(dev_v)}", flush=True)
     print(f"untrained dev AUC {auc(score(model, tok, dev), y):.3f}", flush=True)
+    if a.device == "mps":
+        torch.mps.empty_cache()
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.01)
     total = min(a.max_steps, a.epochs * math.ceil(len(train) / a.batch))
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min((s + 1) / max(0.1 * total, 1), max(0.0, (total - s) / (0.9 * total))))
@@ -98,17 +101,22 @@ def main():
         for b in batches(train, a.batch, rng):
             if step >= total:
                 break
-            t_y = torch.tensor([e["recorded"] for e in b], device=a.device)
-            z = log_odds(model, tok, [e["note"] for e in b], [e["line"] for e in b])
-            loss = F.binary_cross_entropy_with_logits(z, t_y.float(), weight=weight[t_y])
-            if not torch.isfinite(loss):
-                raise RuntimeError(f"loss became {loss.item()} at step {step}")
-            loss.backward()
+            loss = 0.0
+            for m in (b[i:i + MICRO] for i in range(0, len(b), MICRO)):
+                t_y = torch.tensor([e["recorded"] for e in m], device=a.device)
+                z = log_odds(model, tok, [e["note"] for e in m], [e["line"] for e in m])
+                part = F.binary_cross_entropy_with_logits(z, t_y.float(), weight=weight[t_y], reduction="sum") / len(b)
+                part.backward()
+                loss += part.item()
+            if not math.isfinite(loss):
+                raise RuntimeError(f"loss became {loss} at step {step}")
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step(), sched.step(), opt.zero_grad()
             step += 1
+            if step % 20 == 0 and a.device == "mps":
+                torch.mps.empty_cache()  # every new padded length leaves buffers behind
             if step % 50 == 0 or step == total:
-                print(f"step {step}/{total} loss {loss.item():.3f} {(time.time() - t) / step:.2f}s/step", flush=True)
+                print(f"step {step}/{total} loss {loss:.3f} {(time.time() - t) / step:.2f}s/step", flush=True)
         s = score(model, tok, dev)
         print(f"epoch {ep + 1} dev AUC {auc(s, y):.3f}", flush=True)
     out = ROOT / "models" / ("checker" if a.fold < 0 else f"checker-fold{a.fold}")
