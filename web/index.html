@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Unsaid: finds what an AI medical note left out</title>
+    <meta name="description" content="Two small models compare a doctor visit with the note written about it and point to what is missing. Runs in your browser." />
+    <meta name="theme-color" content="#eef2f0" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M5 26 16 8l11 18' fill='none' stroke='%23c2281d' stroke-width='5'/></svg>" />
+  </head>
+  <body>
+    <a class="skip" href="#desk">Skip to the demo</a>
+    <header class="top">
+      <a class="mark" href="/" aria-label="Unsaid, home">un<span aria-hidden="true">‸</span>said</a>
+      <nav><a href="#results">Results</a><a href="#limits">Limits</a><a href="https://github.com/Raaooddee/unsaid">Code</a></nav>
+    </header>
+    <main>
+      <section class="intro">
+        <h1>What did the note leave out?</h1>
+        <p>AI scribes write up doctor visits. What they get wrong is easy to spot. What they never mention is not. Unsaid reads the visit and the note, and marks what is missing.</p>
+      </section>
+      <section id="desk" aria-label="Demo">
+        <div class="visits" role="group" aria-label="Choose a visit"></div>
+        <div class="own" hidden>
+          <label>What was said<textarea id="own-visit" rows="9" maxlength="20000" placeholder="Doctor: Any allergies?&#10;Patient: Penicillin."></textarea></label>
+          <label>The note<textarea id="own-note" rows="9" maxlength="12000" placeholder="Paste the note here"></textarea></label>
+          <p class="hint">Start each line with who is speaking. Your text stays on this device. Please don't use real patient records.</p>
+        </div>
+        <div class="act"><button id="check" type="button">Check this note</button><p id="status" role="status" aria-live="polite"></p></div>
+        <div class="sheets">
+          <section class="visit" aria-labelledby="visit-h"><h2 id="visit-h">The visit</h2><ol id="lines"></ol></section>
+          <section class="note" aria-labelledby="note-h"><h2 id="note-h">The note</h2><div id="findings"></div><div id="note"></div></section>
+        </div>
+      </section>
+      <section id="results" class="prose"></section>
+      <section id="limits" class="prose"></section>
+    </main>
+    <footer><p>A student project, not a medical device or medical advice. The sample visits are fictional and were written for this demo.</p></footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
