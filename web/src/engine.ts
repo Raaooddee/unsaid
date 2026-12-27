@@ -1,5 +1,6 @@
 import * as ort from "onnxruntime-web/wasm";
 import { Tokenizer } from "@huggingface/tokenizers";
+import { evidence } from "./evidence";
 import { missing, rank, type Cutoffs, type Result } from "./pipeline";
 import { context, informative, inputProblem, units, type Unit } from "./text";
 
@@ -15,7 +16,7 @@ export class Engine {
     private tok: Tokenizer,
     private finder: ort.InferenceSession,
     private checker: ort.InferenceSession,
-    private cut: Cutoffs & { entail: number; cls: number; sep: number; pad: number },
+    private cut: Cutoffs & { evidence?: number; entail: number; cls: number; sep: number; pad: number },
   ) {}
 
   static async create(bytes: Bytes): Promise<Engine> {
@@ -60,8 +61,8 @@ export class Engine {
   /** Log-odds that the note records each line. */
   async verify(note: string, lines: string[], tick: (done: number) => void): Promise<number[]> {
     const { cls, sep, pad, entail } = this.cut;
-    const noteIds = this.ids(note);
-    const rows = lines.map((l) => [cls, ...noteIds, sep, ...this.ids(l), sep]);
+    const whole = this.cut.evidence ? null : this.ids(note);
+    const rows = lines.map((l) => [cls, ...(whole ?? this.ids(evidence(note, l, this.cut.evidence!))), sep, ...this.ids(l), sep]);
     if (Math.max(...rows.map((r) => r.length)) > MAX_CHECK) throw new Error("That note is too long to check. Try a shorter section.");
     const z: number[] = [];
     for (let i = 0; i < rows.length; i += BATCH) {
