@@ -44,8 +44,9 @@ def main():
             or (p.startswith("judgements/judges/w2-") and not p.endswith(".gz"))]
     jobs = [(f"{HF}/{BENCH}/resolve/{rev}/{p}", RAW / "omissionbench" / p) for p in keep]
     aci = f"https://raw.githubusercontent.com/wyim/aci-bench/{pins['aci']}/data/challenge_data"
-    # Only the official train split: OmissionBench draws its ACI visits from the others.
-    jobs.append((f"{aci}/train.csv", RAW / "aci" / "train.csv"))
+    # Training uses only train.csv. OmissionBench draws visits from the others; data/fresh_visits.json lists the ones it left unused.
+    for name in ("train", "valid", "clinicalnlp_taskB_test1", "clinicalnlp_taskC_test2", "clef_taskC_test3"):
+        jobs.append((f"{aci}/{name}.csv", RAW / "aci" / f"{name}.csv"))
 
     def save(job):
         src, dst = job
