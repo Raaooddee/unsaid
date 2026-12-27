@@ -39,7 +39,7 @@ def audited(facts, recorded, harm, said):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--source", choices=["aci", "syn"], required=True)
+    ap.add_argument("--source", choices=["aci", "syn", "fresh"], required=True)
     ap.add_argument("--limit", type=int, default=10**9)
     ap.add_argument("--model", default="mlx-community/Qwen3.5-9B-MLX-4bit")
     a = ap.parse_args()

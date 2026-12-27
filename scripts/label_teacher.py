@@ -144,6 +144,12 @@ def visits():
     csv.field_size_limit(10**9)
     for r in csv.DictReader(open(ROOT / "data/raw/aci/train.csv")):
         yield f"aci-{r['encounter_id']}", r["dialogue"], r["note"]
+    # Locked test visits for comparing versions. Labelled the same way, never trained on.
+    fresh = set(json.loads((ROOT / "data/fresh_visits.json").read_text())["visits"])
+    for p in sorted((ROOT / "data/raw/aci").glob("*.csv")):
+        for r in csv.DictReader(open(p)):
+            if r["encounter_id"] in fresh:
+                yield f"fresh-{r['encounter_id']}", r["dialogue"], r["note"]
     made = ROOT / "data/raw/synthetic/visits.jsonl"
     for v in map(json.loads, made.open() if made.exists() else []):
         yield v["id"], v["dialogue"], v["note"]
@@ -151,7 +157,7 @@ def visits():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--source", choices=["aci", "syn"], required=True)
+    ap.add_argument("--source", choices=["aci", "syn", "fresh"], required=True)
     ap.add_argument("--limit", type=int, default=10**9)
     ap.add_argument("--model", default="mlx-community/Qwen3.5-9B-MLX-4bit")
     a = ap.parse_args()

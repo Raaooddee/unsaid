@@ -16,6 +16,7 @@ import torch
 
 from scripts.train_checker import FOLDS, visits
 from unsaid import checker, data
+from unsaid.evidence import evidence
 from unsaid.examples import context, variants
 from unsaid.finder import Finder, encode
 from unsaid.pipeline import missing_probability, note_score
@@ -38,14 +39,15 @@ def find(model, tok, us, device):
 
 
 @torch.no_grad()
-def verify(model, tok, note, lines, batch=4):
+def verify(model, tok, note, lines, batch=4, keep=0):
     out = []
     for i in range(0, len(lines), batch):
-        out += checker.log_odds(model, tok, [note] * len(lines[i:i + batch]), lines[i:i + batch]).tolist()
+        b = lines[i:i + batch]
+        out += checker.log_odds(model, tok, [evidence(note, x, keep) if keep else note for x in b], b).tolist()
     return out
 
 
-def score_notes(items, checker_path, finder_path, device, log, shipped=False):
+def score_notes(items, checker_path, finder_path, device, log, shipped=False, keep=0):
     """items: (visit key, units, note id, note). Returns one record per note."""
     ftok = checker.AutoTokenizer.from_pretrained(finder_path)
     fm = Finder.load(finder_path).to(device).eval()
@@ -59,7 +61,7 @@ def score_notes(items, checker_path, finder_path, device, log, shipped=False):
             found[key] = find(fm, ftok, us, device)
         lines, harm, noted = found[key]
         out.append({"visit": key, "note": nid, "lines": lines, "harm": harm, "noted": noted,
-                    "z": verify(cm, ctok, note, [context(us, i) for i in lines])})
+                    "z": verify(cm, ctok, note, [context(us, i) for i in lines], keep=keep)})
         if n % 50 == 0:
             print(f"{log} {n}/{len(items)} {(time.time() - t) / n:.2f}s per note", flush=True)
     return out, (time.time() - t) / max(len(items), 1)
@@ -77,10 +79,10 @@ def dev(a):
         for k, (note, missing, _) in enumerate(variants(v, random.Random(f"dev-{v['id']}"), 6)):
             items.append((v["id"], v["units"], f"{v['id']}#{k}", note))
             truth[f"{v['id']}#{k}"] = [[f["units"][0], f["imp"]] for f in missing]
-    recs, sec = score_notes(items, a.checker, a.finder, a.device, "dev")
+    recs, sec = score_notes(items, a.checker, a.finder, a.device, "dev", keep=a.evidence)
     for r in recs:
         r["missing"] = truth[r["note"]]
-    (RUNS / f"dev_fold{a.fold}.json").write_text(json.dumps(recs))
+    (RUNS / f"{a.out}_fold{a.fold}.json").write_text(json.dumps(recs))
     print(f"scored {len(recs)} notes, {sec:.2f}s each")
 
 
@@ -162,5 +164,7 @@ if __name__ == "__main__":
     ap.add_argument("--checker")
     ap.add_argument("--finder")
     ap.add_argument("--device", default="mps")
+    ap.add_argument("--evidence", type=int, default=0, help="dev only: note sentences shown per line, 0 for the whole note")
+    ap.add_argument("--out", default="dev", help="dev only: name of the saved scores")
     a = ap.parse_args()
     {"dev": dev, "tune": tune, "test": test, "report": report}[a.cmd](a)

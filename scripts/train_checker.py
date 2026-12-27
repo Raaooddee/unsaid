@@ -10,6 +10,7 @@ import torch
 import torch.nn.functional as F
 
 from unsaid.checker import load, log_odds
+from unsaid.evidence import evidence
 from unsaid.examples import checker_examples, usable
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -69,6 +70,8 @@ def main():
     ap.add_argument("--device", default="mps")
     ap.add_argument("--max-steps", type=int, default=10**9)
     ap.add_argument("--max-dev", type=int, default=10**9)
+    ap.add_argument("--evidence", type=int, default=0, help="show the Checker only this many note sentences per line; 0 shows the whole note")
+    ap.add_argument("--out", default="checker", help="folder name under models/")
     a = ap.parse_args()
     torch.manual_seed(0)
     rng = random.Random(0)
@@ -82,6 +85,9 @@ def main():
     dev = [e for v in dev_v for e in checker_examples(v, n=8, recorded_per_note=3)][: a.max_dev]
     if not train or not dev:
         raise SystemExit("no labelled visits for this fold; run scripts/label_teacher.py first")
+    if a.evidence:
+        for e in train + dev:
+            e["note"] = evidence(e["note"], e["line"], a.evidence)
     y = [e["recorded"] for e in dev]
     tok, model = load(device=a.device)
     train = drop_doubtful(model, tok, train)
@@ -119,7 +125,7 @@ def main():
                 print(f"step {step}/{total} loss {loss:.3f} {(time.time() - t) / step:.2f}s/step", flush=True)
         s = score(model, tok, dev)
         print(f"epoch {ep + 1} dev AUC {auc(s, y):.3f}", flush=True)
-    out = ROOT / "models" / ("checker" if a.fold < 0 else f"checker-fold{a.fold}")
+    out = ROOT / "models" / (a.out if a.fold < 0 else f"{a.out}-fold{a.fold}")
     model.save_pretrained(out), tok.save_pretrained(out)
     (out / "dev_scores.json").write_text(json.dumps([{"visit": e["visit"], "recorded": e["recorded"], "score": x} for e, x in zip(dev, s)]))
 
