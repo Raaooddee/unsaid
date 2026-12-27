@@ -1,6 +1,6 @@
 import random
 
-from unsaid.examples import checker_examples, finder_labels, repair, unit_labels, variants
+from unsaid.examples import paired_examples, checker_examples, finder_labels, repair, unit_labels, variants
 
 VISIT = {
     "id": "t", "bad_rows": 0,
@@ -54,3 +54,11 @@ def test_lines_the_note_never_mentions_become_missing_examples():
          "facts": [{"imp": "C", "units": [0], "sents": [0], "fact": ""}, {"imp": "S", "units": [2], "sents": [1], "fact": ""}]}
     dog = [e for e in checker_examples(v) if "dog is brown" in e["line"].split(">>")[1]]
     assert dog and all(e["recorded"] == 0 for e in dog)
+
+
+def test_pairs_show_one_line_with_and_without_its_fact():
+    ex = list(paired_examples(VISIT))
+    assert ex and len(ex) % 2 == 0
+    for with_fact, without in zip(ex[::2], ex[1::2]):
+        assert with_fact["line"] == without["line"] and with_fact["note"] != without["note"]
+        assert (with_fact["recorded"], without["recorded"]) == (1, 0)

@@ -59,6 +59,19 @@ def unit_labels(visit, missing, damaged=()):
     return out
 
 
+def paired_examples(visit, seed=0, n=12):
+    """Each removed fact's line twice: against the complete note (recorded) and the note without it (missing).
+
+    The line is the same in both, so it cannot be judged by how it sounds, only by reading the note.
+    """
+    versions = variants(visit, random.Random(f"{seed}-{visit['id']}"), n)
+    whole, _, _ = next(versions)
+    for note, missing, damaged in versions:
+        for u in (u for u, y in unit_labels(visit, missing, damaged).items() if y == 0):
+            for text, y in ((whole, 1), (note, 0)):
+                yield {"visit": visit["id"], "note": text, "line": context(visit["units"], u), "recorded": y}
+
+
 def checker_examples(visit, seed=0, n=12, recorded_per_note=6):
     rng = random.Random(f"{seed}-{visit['id']}")
     # Lines the audit is sure this note never mentions, which no other example covers.

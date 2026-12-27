@@ -11,7 +11,7 @@ import torch.nn.functional as F
 
 from unsaid.checker import load, log_odds
 from unsaid.evidence import evidence
-from unsaid.examples import checker_examples, usable
+from unsaid.examples import checker_examples, paired_examples, usable
 
 ROOT = Path(__file__).resolve().parents[1]
 FOLDS = 5
@@ -71,6 +71,7 @@ def main():
     ap.add_argument("--max-steps", type=int, default=10**9)
     ap.add_argument("--max-dev", type=int, default=10**9)
     ap.add_argument("--evidence", type=int, default=0, help="show the Checker only this many note sentences per line; 0 shows the whole note")
+    ap.add_argument("--pairs", action="store_true", help="also show every removed line against the complete note")
     ap.add_argument("--out", default="checker", help="folder name under models/")
     a = ap.parse_args()
     torch.manual_seed(0)
@@ -80,8 +81,10 @@ def main():
     # The final model has nothing held out; it still reports on fold 0, which it has seen, as a sanity check only.
     dev_v = [v for i, v in enumerate(aci) if i % FOLDS == max(a.fold, 0)]
     train_v = [v for i, v in enumerate(aci) if i % FOLDS != a.fold]
-    train = [e for v in train_v for e in checker_examples(v, n=14, recorded_per_note=2)]
-    train += [e for v in visits("syn") for e in checker_examples(v, n=8, recorded_per_note=2)]
+    train = [e for v in train_v for e in checker_examples(v, n=14, recorded_per_note=1 if a.pairs else 2)]
+    train += [e for v in visits("syn") for e in checker_examples(v, n=8, recorded_per_note=1 if a.pairs else 2)]
+    if a.pairs:  # the missing half is already in train, so only the complete-note half is new
+        train += [e for v, n in [(v, 14) for v in train_v] + [(v, 8) for v in visits("syn")] for e in paired_examples(v, n=n) if e["recorded"]]
     dev = [e for v in dev_v for e in checker_examples(v, n=8, recorded_per_note=3)][: a.max_dev]
     if not train or not dev:
         raise SystemExit("no labelled visits for this fold; run scripts/label_teacher.py first")
