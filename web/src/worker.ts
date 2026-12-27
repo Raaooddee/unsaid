@@ -40,16 +40,23 @@ async function load(): Promise<Engine> {
   });
 }
 
-onmessage = async ({ data }: MessageEvent<{ id: number; transcript: string; note: string }>) => {
+type Job = { id: number; transcript: string; note: string };
+// One check at a time: a model session cannot run two at once.
+let queue = Promise.resolve();
+onmessage = ({ data }: MessageEvent<Job>) => {
+  queue = queue.then(() => run(data));
+};
+
+async function run(data: Job) {
   try {
     engine ??= load();
     const e = await engine.catch((err) => {
       engine = null; // let the next click retry
       throw err;
     });
-    const result = await e.check(data.transcript, data.note, (done, of) => postMessage({ type: "progress", done, of }));
+    const result = await e.check(data.transcript, data.note, (done, of) => postMessage({ type: "progress", id: data.id, done, of }));
     postMessage({ type: "result", id: data.id, result });
   } catch (err) {
     postMessage({ type: "error", id: data.id, message: err instanceof Error ? err.message : "Something went wrong while checking." });
   }
-};
+}

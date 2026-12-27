@@ -7,7 +7,7 @@ import saved from "./sample-results.json";
 import report from "./report.json";
 import type { Result } from "./pipeline";
 import { renderReport } from "./report";
-import { units } from "./text";
+import { inputProblem, units } from "./text";
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 /** Everything on the page is built from text nodes, so pasted notes can never inject markup. */
@@ -79,13 +79,16 @@ function show(r: Result) {
   const minor = list("minor");
   const n = alerts.length;
   $("#findings").replaceChildren(
-    el("p", { className: "verdict", textContent: n ? `${n} important ${n === 1 ? "thing looks" : "things look"} missing` : "No important gaps found" }),
-    ...(n ? [el("ul", { className: "slips in" }, ...alerts)] : [el("p", { textContent: "That is not proof the note is complete. Unsaid misses some omissions." })]),
-    ...(minor.length ? [el("details", {}, el("summary", { textContent: `Also not mentioned (${minor.length})` }), el("ul", { className: "slips" }, ...minor))] : []),
+    el("p", { className: "verdict", textContent: n ? `${n} important ${n === 1 ? "thing looks" : "things look"} missing` : minor.length ? "No red alerts, but some lines are not mentioned" : "No gaps found" }),
+    ...(n ? [el("ul", { className: "slips in" }, ...alerts)] : [el("p", { textContent: "That is not proof the note is complete. Unsaid misses most omissions." })]),
+    ...(minor.length ? [el("details", { open: !n }, el("summary", { textContent: `Also not mentioned (${minor.length})` }), el("ul", { className: "slips" }, ...minor))] : []),
   );
 }
 
 function runLive(transcript: string, note: string) {
+  sheets.hidden = true; // never leave the last result next to a new message
+  const problem = inputProblem(transcript, note);
+  if (problem) return void status(problem);
   const id = ++job;
   check.disabled = true;
   status("Starting…");
@@ -101,7 +104,7 @@ function runLive(transcript: string, note: string) {
   };
   const t = performance.now();
   worker.onmessage = ({ data }) => {
-    if (id !== job) return;
+    if ((data.id ?? id) !== job) return; // left over from a visit the reader has moved away from
     if (data.type === "download") status(`Downloading the models: ${Math.round(data.got / 1e6)} of ${Math.round(data.total / 1e6)} MB`);
     else if (data.type === "progress") status(`Checking line ${data.done} of ${data.of}`);
     else if (data.type === "error") fail(data.message);

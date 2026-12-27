@@ -50,3 +50,9 @@ export function context(us: Unit[], i: number): string {
   const prev = i ? `${us[i - 1].speaker}: ${us[i - 1].text}\n` : "";
   return `${prev}>> ${us[i].speaker}: ${us[i].text}`;
 }
+
+/** Why this pair cannot be checked, or "" when it can. Asked before any model is downloaded. */
+export function inputProblem(transcript: string, note: string): string {
+  if (!informative(units(transcript)).length) return "There is nothing to check in that visit. Start each line with who is speaking.";
+  return /\w/.test(note) ? "" : "Add the note to compare against.";
+}

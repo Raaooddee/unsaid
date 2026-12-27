@@ -33,8 +33,8 @@ export function renderReport(r: Report, results: HTMLElement, limits: HTMLElemen
   const head = el("tr", {}, ...["Method", "Omissions caught", "False alarms on complete notes"].map((t) => el("th", { textContent: t, scope: "col" })));
   results.replaceChildren(
     el("h2", { textContent: headline(r) }),
-    el("p", {}, "Tested once on ", el("a", { href: "https://huggingface.co/datasets/ComposoAI/OmissionBench", textContent: "OmissionBench" }),
-      `: ${r.omissions.n} notes with one fact removed and ${r.false_alarms.n} complete ones. The alarm cutoff was fixed before the test. The GPT-5.4 rows are from `,
+    el("p", {}, "Tested on ", el("a", { href: "https://huggingface.co/datasets/ComposoAI/OmissionBench", textContent: "OmissionBench" }),
+      `: ${r.omissions.n} notes with one fact removed and ${r.false_alarms.n} complete ones. The alarm cutoff was fixed before the test. A first run caught 13.3% at the same false alarms; it was repeated, with the same models and cutoffs, after a fix to how the models run in the browser. The GPT-5.4 rows are from `,
       el("a", { href: PAPER, textContent: "the paper that made the benchmark" }), "; we did not run them."),
     el("div", { className: "scroll" }, el("table", {}, el("thead", {}, head), el("tbody", {},
       row("Unsaid, two small models in your browser", pct(r.omissions.caught), pct(r.false_alarms.rate), true),

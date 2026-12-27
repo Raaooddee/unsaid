@@ -1,0 +1,34 @@
+{
+ "allergy": {
+  "omissions": [
+   {
+    "line": 11,
+    "harm": 0.827,
+    "missing": 0.997,
+    "tier": "alert"
+   }
+  ],
+  "lines_checked": 11
+ },
+ "headache": {
+  "omissions": [
+   {
+    "line": 7,
+    "harm": 0.728,
+    "missing": 0.995,
+    "tier": "alert"
+   },
+   {
+    "line": 16,
+    "harm": 0.633,
+    "missing": 0.999,
+    "tier": "minor"
+   }
+  ],
+  "lines_checked": 11
+ },
+ "complete": {
+  "omissions": [],
+  "lines_checked": 8
+ }
+}

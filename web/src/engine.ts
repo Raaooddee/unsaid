@@ -1,7 +1,7 @@
 import * as ort from "onnxruntime-web/wasm";
 import { Tokenizer } from "@huggingface/tokenizers";
 import { missing, rank, type Cutoffs, type Result } from "./pipeline";
-import { context, informative, units, type Unit } from "./text";
+import { context, informative, inputProblem, units, type Unit } from "./text";
 
 export type Bytes = (name: string) => Promise<Uint8Array>;
 const MAX_CHECK = 2048;
@@ -85,10 +85,10 @@ export class Engine {
   }
 
   async check(transcript: string, note: string, tick: (done: number, of: number) => void = () => {}): Promise<Result> {
+    const problem = inputProblem(transcript, note);
+    if (problem) throw new Error(problem);
     const us = units(transcript);
     const can = informative(us);
-    if (!can.length) throw new Error("There is nothing to check in that visit. Start each line with who is speaking.");
-    if (!/\w/.test(note)) throw new Error("Add the note to compare against.");
     const s = await this.find(us);
     const lines = can.sort((a, b) => s[b][0] - s[a][0] || a - b).slice(0, this.cut.top_k);
     const z = await this.verify(note, lines.map((i) => context(us, i)), (d) => tick(d, lines.length));

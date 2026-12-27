@@ -8,7 +8,30 @@ Two small models do this inside your browser. Text you paste is never sent anywh
 
 **This is a research demo, not medical advice or a medical device.** The sample visits are fictional.
 
-<!-- RESULTS: live link, screenshot and test table go here once the final test has been run -->
+![A sample visit beside its note. The page points to a line about lost vision that the note left out.](docs/screenshot.png)
+
+## Results
+
+**It misses most omissions.** Tested on [OmissionBench](https://huggingface.co/datasets/ComposoAI/OmissionBench): 293 notes with one fact removed and 112 complete notes.
+
+| Method | Omissions caught | False alarms on complete notes |
+|---|---|---|
+| **Unsaid**, two small models in the browser | **11.9%** (95% interval 6.3 to 18.5) | 8.0% (3.6 to 13.4) |
+| Counting shared words, our baseline | 8.2% | 6.2% |
+| GPT-5.4, best simple judge* | 8.3% | 6.5% |
+| GPT-5.4, fact list then check* | 24.6% | 2.7% |
+| GPT-5.4, tuned prompt with extra reasoning* | 36.9% | 6.2% |
+
+\* From [the benchmark's paper](https://arxiv.org/abs/2608.31016). Not run here.
+
+- **The number flatters it.** Of the 35 incomplete notes it flagged, 26 were also flagged before the fact was removed. Only 9 alerts were caused by the omission.
+- **Results depend on the kind of visit.** It caught 28.7% on PriMock visits and 0.8% on ACI-Bench visits.
+- **Critical omissions:** 15.2% caught.
+- **Speed and cost:** about 20 seconds a note on an M4 laptop's processor. Nothing per use, since the visitor's device does the work.
+- **The test was run twice.** The first run caught 13.3% at the same 8.0% false alarms. It was repeated, with the same trained models and cutoffs, after fixing how the models run in the browser. The table shows the second run, which was chosen before its result was known.
+
+The alert cutoff came from 62 practice visits, which were also used to choose the scoring rule.
+
 
 ## How it works
 
@@ -36,7 +59,7 @@ flowchart LR
 
 **Keep the test sealed.** OmissionBench is never used for training or tuning. The test script refuses to run until the alert cutoff is committed to git.
 
-**Store weights in 8 bits, calculate in normal precision.** A test comparing the browser with Python caught the browser losing an alert Python found. The browser runtime does 8-bit integer arithmetic less accurately. Keeping only the stored weights in 8 bits gives identical scores in both, and runs faster.
+**Store weights in 8 bits, calculate in normal precision.** A test comparing the browser with Python caught the browser losing an alert Python found. The browser runtime does 8-bit integer arithmetic less accurately. Keeping only the stored weights in 8 bits gave matching scores on the sample visits, and runs faster.
 
 **Leave out a training set that broke the rules.** MTS-Dialog has an open license, but its notes come from de-identified real patients. This project uses no real patient records, so a small local model wrote 110 fictional visits instead.
 
@@ -51,6 +74,14 @@ flowchart LR
 - A clean result does not prove a note is complete.
 
 ## Run it
+
+To run the site with the trained models (needs Node 24, downloads 335 MB):
+
+```bash
+cd web && npm ci && npm run models && npm run dev
+```
+
+### Rebuild everything
 
 Needs Python 3.11 and Node 24. Labelling uses MLX, so it needs an Apple Silicon Mac; training was done on a 16 GB M4.
 
@@ -75,8 +106,7 @@ python -m venv .venv-teacher && .venv-teacher/bin/pip install mlx-lm==0.32.2
 .venv/bin/python scripts/export_onnx.py finder --path models/finder
 .venv/bin/python scripts/evaluate.py test --checker models/checker --finder models/finder
 .venv/bin/python scripts/make_site_data.py
-.venv/bin/python scripts/package_web.py
-cd web && npm ci && npm run dev
+.venv/bin/python scripts/package_web.py         # then cd web && npm ci && npm run dev
 ```
 
 The alert cutoff in `data/thresholds.json` comes from `train_*.py --fold 0..4`, then `evaluate.py dev` for each fold and `evaluate.py tune`.

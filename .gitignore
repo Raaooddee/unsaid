@@ -13,3 +13,4 @@ node_modules/
 .claude/
 .venv-teacher/
 web/public/models/
+web/dist/

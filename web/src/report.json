@@ -1,0 +1,117 @@
+{
+ "omissions": {
+  "n": 293,
+  "caught": 0.119,
+  "ci": [
+   0.063,
+   0.185
+  ]
+ },
+ "also_flagged_when_complete": 26,
+ "flagged": 35,
+ "false_alarms": {
+  "n": 112,
+  "rate": 0.08,
+  "ci": [
+   0.036,
+   0.134
+  ]
+ },
+ "by_severity": {
+  "critical": {
+   "n": 151,
+   "caught": 0.152,
+   "ci": [
+    0.073,
+    0.242
+   ]
+  },
+  "supporting": {
+   "n": 103,
+   "caught": 0.049,
+   "ci": [
+    0.01,
+    0.097
+   ]
+  },
+  "peripheral": {
+   "n": 39,
+   "caught": 0.179,
+   "ci": [
+    0.057,
+    0.324
+   ]
+  }
+ },
+ "by_trace": {
+  "complete": {
+   "n": 150,
+   "caught": 0.147,
+   "ci": [
+    0.073,
+    0.228
+   ]
+  },
+  "partial-weak": {
+   "n": 86,
+   "caught": 0.128,
+   "ci": [
+    0.058,
+    0.209
+   ]
+  },
+  "partial-strong": {
+   "n": 57,
+   "caught": 0.035,
+   "ci": [
+    0.0,
+    0.111
+   ]
+  }
+ },
+ "by_source": {
+  "aci": {
+   "n": 126,
+   "caught": 0.008,
+   "ci": [
+    0.0,
+    0.025
+   ]
+  },
+  "primock": {
+   "n": 94,
+   "caught": 0.287,
+   "ci": [
+    0.14,
+    0.44
+   ]
+  },
+  "authored": {
+   "n": 52,
+   "caught": 0.096,
+   "ci": [
+    0.0,
+    0.246
+   ]
+  },
+  "trapblind": {
+   "n": 21,
+   "caught": 0.095,
+   "ci": [
+    0.0,
+    0.217
+   ]
+  }
+ },
+ "paired": {
+  "omissions": 0.601,
+  "commissions": 0.51
+ },
+ "ceiling_at_6.2": [
+  0.109,
+  0.062
+ ],
+ "seconds_per_note": 20.09,
+ "device": "cpu, 8-bit weights",
+ "download_mb": 331
+}

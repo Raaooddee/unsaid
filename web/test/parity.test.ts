@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import cases from "./parity.json";
-import { context, informative, units } from "../src/text";
+import { context, informative, inputProblem, units } from "../src/text";
 
 test.each(cases.map((c, i) => [i, c] as const))("case %i matches the Python pipeline", (_, c) => {
   const us = units(c.transcript);
@@ -8,4 +8,11 @@ test.each(cases.map((c, i) => [i, c] as const))("case %i matches the Python pipe
   const keep = informative(us);
   expect(keep).toEqual(c.informative);
   expect(keep.map((i) => context(us, i))).toEqual(c.contexts);
+});
+
+test("empty input is refused with a reason before anything is downloaded", () => {
+  expect(inputProblem("", "A note.")).toMatch(/nothing to check/);
+  expect(inputProblem("Doctor: Okay. Thanks.", "A note.")).toMatch(/nothing to check/);
+  expect(inputProblem("Doctor: Any allergies?\nPatient: Penicillin.", " \n")).toMatch(/Add the note/);
+  expect(inputProblem("Doctor: Any allergies?\nPatient: Penicillin.", "No allergies.")).toBe("");
 });
