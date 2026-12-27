@@ -4,6 +4,8 @@ Looks for what an AI-written medical note left out.
 
 AI scribes listen to a doctor's visit and write the note. A wrong fact is there on the page to catch. A missing one, such as an allergy the patient mentioned once, is not. Unsaid reads the conversation and the note, then points to lines that look missing.
 
+**[Try it](https://unsaid-theta.vercel.app)**: three sample visits are ready to click, no account needed.
+
 Two small models do this inside your browser. Text you paste is never sent anywhere.
 
 **This is a research demo, not medical advice or a medical device.** The sample visits are fictional.
@@ -71,6 +73,7 @@ flowchart LR
 - Those labels are noisy. In a check of 24 training deletions, 19 were right, 3 wrong and 2 debatable.
 - It looks only for omissions. It does not catch facts that were made up or changed.
 - Training and test visits are acted or written, and in English. Real clinics will be messier.
+- The site is on a free plan with 100 GB of traffic a month, roughly 300 first-time model downloads. Past that it pauses; it cannot run up a bill.
 - A clean result does not prove a note is complete.
 
 ## Run it
