@@ -1,5 +1,8 @@
 {
-  "buildCommand": "npm run models && npm run build",
+  "installCommand": "cd web && npm ci",
+  "buildCommand": "cd web && npm run models && npm run build",
+  "outputDirectory": "web/dist",
+  "framework": null,
   "headers": [
     {
       "source": "/(.*)",
