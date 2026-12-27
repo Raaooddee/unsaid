@@ -25,7 +25,7 @@ def rank(us, lines, harm, noted, recorded_log_odds, alert_at, minor_at):
     out = []
     for i, h, n, z in zip(lines, harm, noted, recorded_log_odds):
         m = missing_probability(z)
-        tier = "alert" if h * n * m >= alert_at else "minor" if n * m >= minor_at else None
+        tier = "alert" if h * n * m >= alert_at else "minor" if m >= minor_at else None
         if tier:
             out.append(Omission(i, us[i]["speaker"], us[i]["text"], round(h, 3), round(m, 3), tier))
     return sorted(out, key=lambda o: (o.tier != "alert", -o.harm * o.missing))

@@ -91,17 +91,17 @@ def tune(a):
     # Alert cutoff: the highest clean-note score we are willing to alarm on, from complete notes only.
     ranked = sorted((alert_score(r) for r in clean), reverse=True)
     alert_at = ranked[int(FALSE_ALARM_BUDGET * len(ranked))] + 1e-6
-    # Minor list: keep it right at least 80% of the time on held-out visits, as far as labels allow.
+    # Quiet list: anything that looks absent, kept right at least 60% of the time on held-out visits.
     # Right means removed by us, or a line the label audit says this note never mentioned.
     never = {v["id"]: {int(u) for u, p in v["recorded"].items() if p < 0.5} - {u for f in v["facts"] for u in f["units"]} for v in visits("aci")}
-    pts = sorted(((n * missing_probability(z), i in {m[0] for m in r["missing"]} | never[r["visit"]])
-                  for r in bad for i, n, z in zip(r["lines"], r["noted"], r["z"])), reverse=True)
+    pts = sorted(((missing_probability(z), i in {m[0] for m in r["missing"]} | never[r["visit"]])
+                  for r in bad for i, z in zip(r["lines"], r["z"])), reverse=True)
     minor_at, hit = 0.95, 0
     for k, (s, y) in enumerate(pts, 1):
         hit += y
-        if k >= 10 and hit / k >= 0.8:
+        if k >= 10 and hit / k >= 0.6:
             minor_at = s
-    res = {"alert_at": round(alert_at, 6), "minor_at": round(minor_at, 6), "top_k": TOP_K, "clean_notes": len(clean), "flawed_notes": len(bad),
+    res = {"alert_at": round(alert_at, 6), "minor_at": round(minor_at, 6), "minor_right": 0.6, "top_k": TOP_K, "clean_notes": len(clean), "flawed_notes": len(bad),
            "dev_detection": round(rate(alert_score(r) >= alert_at for r in bad), 3), "dev_false_alarms": round(rate(alert_score(r) >= alert_at for r in clean), 3)}
     CUTOFFS.write_text(json.dumps(res, indent=2) + "\n")
     print(json.dumps(res), "| ceiling", (round(det, 3), round(fa, 3)))

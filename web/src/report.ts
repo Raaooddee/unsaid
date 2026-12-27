@@ -43,6 +43,7 @@ export function renderReport(r: Report, results: HTMLElement, limits: HTMLElemen
     el("ul", {},
       ...[
         `It misses most subtle cases. When the missing fact was repeated elsewhere in the note, it caught ${pct(r.by_trace["partial-strong"].caught)}.`,
+        "The \"also not mentioned\" list is right about 6 times in 10 on practice visits, so treat it as a list to skim.",
         "It only looks for things left out. It does not catch facts that were made up or changed.",
         "It learned what counts as important from an open AI model, not from clinicians.",
         "The benchmark uses acted and written visits in English, not real patients.",
