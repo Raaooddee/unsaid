@@ -1,8 +1,8 @@
 # Unsaid
 
-Finds what an AI-written medical note left out.
+Looks for what an AI-written medical note left out.
 
-AI scribes listen to a doctor's visit and write the note. A wrong fact is there on the page to catch. A missing one, such as an allergy the patient mentioned once, is not. Unsaid reads the conversation and the note, then points to the exact line that never made it in.
+AI scribes listen to a doctor's visit and write the note. A wrong fact is there on the page to catch. A missing one, such as an allergy the patient mentioned once, is not. Unsaid reads the conversation and the note, then points to lines that look missing.
 
 Two small models do this inside your browser. Text you paste is never sent anywhere.
 
@@ -26,7 +26,7 @@ flowchart LR
 
 - **Finder**: ModernBERT-base, reads the whole visit once and scores every line.
 - **Checker**: ModernBERT-base already trained to judge whether one text supports another, then trained further on notes with one fact removed.
-- Both are compressed to 8-bit and run with ONNX Runtime in a Web Worker.
+- Both are stored with 8-bit weights and run with ONNX Runtime in a Web Worker. The first check downloads about 335 MB.
 
 ## Key decisions
 
@@ -35,6 +35,10 @@ flowchart LR
 **Judge it at a fixed false-alarm rate.** Ranking a flawed note below its complete twin sounds like a good test, but counting shared words already gets 91% on it, and catches about 8% of omissions once false alarms are held near 6%. An alert that fires all the time gets ignored, so that second number is the one that matters.
 
 **Keep the test sealed.** OmissionBench is never used for training or tuning. The test script refuses to run until the alert cutoff is committed to git.
+
+**Store weights in 8 bits, calculate in normal precision.** A test comparing the browser with Python caught the browser losing an alert Python found. The browser runtime does 8-bit integer arithmetic less accurately. Keeping only the stored weights in 8 bits gives identical scores in both, and runs faster.
+
+**Leave out a training set that broke the rules.** MTS-Dialog has an open license, but its notes come from de-identified real patients. This project uses no real patient records, so a small local model wrote 110 fictional visits instead.
 
 **Run in the browser.** Medical text stays on the device, and there is no server or API key to abuse. The cost is a large first download.
 
@@ -58,7 +62,7 @@ export PYTHONPATH=.
 
 # Labels and extra fictional visits, made locally
 python -m venv .venv-teacher && .venv-teacher/bin/pip install mlx-lm==0.32.2
-.venv-teacher/bin/python scripts/make_visits.py --count 50
+.venv-teacher/bin/python scripts/make_visits.py --count 110
 .venv-teacher/bin/python scripts/label_teacher.py --source aci
 .venv-teacher/bin/python scripts/label_teacher.py --source syn
 .venv-teacher/bin/python scripts/audit_labels.py --source aci
