@@ -2,6 +2,9 @@
 type Rate = { n: number; caught: number; ci: number[] };
 export type Report = {
   omissions: Rate;
+  flagged: number;
+  also_flagged_when_complete: number;
+  by_source: Record<string, Rate>;
   false_alarms: { n: number; rate: number; ci: number[] };
   by_severity: Record<string, Rate>;
   by_trace: Record<string, Rate>;
@@ -38,11 +41,15 @@ export function renderReport(r: Report, results: HTMLElement, limits: HTMLElemen
       ...PUBLISHED.map((p) => row(p.name, pct(p.caught), pct(p.fa)))))),
     el("p", { textContent: `95% intervals: ${pct(r.omissions.ci[0])} to ${pct(r.omissions.ci[1])} caught, ${pct(r.false_alarms.ci[0])} to ${pct(r.false_alarms.ci[1])} false alarms. On clinically critical omissions it caught ${pct(r.by_severity.critical.caught)}.` }),
   );
+  results.append(
+    el("p", { textContent: `That number flatters it. Of the ${r.flagged} incomplete notes it flagged, ${r.also_flagged_when_complete} were also flagged before the fact was removed, so only ${r.flagged - r.also_flagged_when_complete} alerts were caused by the omission.` }),
+  );
   limits.replaceChildren(
     el("h2", { textContent: "Where it falls short" }),
     el("ul", {},
       ...[
-        `It misses most subtle cases. When the missing fact was repeated elsewhere in the note, it caught ${pct(r.by_trace["partial-strong"].caught)}.`,
+        `It misses most omissions, so a quiet result means little. When part of the missing fact survived elsewhere in the note, it caught ${pct(r.by_trace["partial-strong"].caught)}.`,
+        `Results depend heavily on the kind of visit: ${pct(r.by_source.primock.caught)} caught on one set of acted visits, ${pct(r.by_source.aci.caught)} on another.`,
         "The \"also not mentioned\" list is right about 6 times in 10 on practice visits, so treat it as a list to skim.",
         "It only looks for things left out. It does not catch facts that were made up or changed.",
         "It learned what counts as important from an open AI model, not from clinicians.",

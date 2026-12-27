@@ -38,7 +38,7 @@ def find(model, tok, us, device):
 
 
 @torch.no_grad()
-def verify(model, tok, note, lines, batch=4):  # 4 as in the browser: int8 scaling depends on what shares a batch
+def verify(model, tok, note, lines, batch=4):
     out = []
     for i in range(0, len(lines), batch):
         out += checker.log_odds(model, tok, [note] * len(lines[i:i + batch]), lines[i:i + batch]).tolist()
@@ -124,7 +124,7 @@ def test(a):
                 seen.add(nid)
                 items.append((p["key"], us, nid, note))
     recs, sec = score_notes(items, a.checker, a.finder, "cpu", "test", shipped=True)
-    (RUNS / "test_scores.json").write_text(json.dumps({"seconds_per_note": sec, "device": "cpu, int8", "records": recs}))
+    (RUNS / "test_scores.json").write_text(json.dumps({"seconds_per_note": sec, "device": "cpu, 8-bit weights", "records": recs}))
     report(a)
 
 
@@ -139,6 +139,9 @@ def report(a):
     det = lambda xs: {"n": len(xs), "caught": round(rate(flag(p["pair_id"]) for p in xs), 3), "ci": ci(xs, lambda p: flag(p["pair_id"]), lambda p: p["key"])}
     out = {
         "omissions": det(omit),
+        # An alert only counts as caused by the omission if the complete version of the same note was quiet.
+        "also_flagged_when_complete": sum(flag(p["pair_id"]) and flag(data.clean_key(p)) for p in omit),
+        "flagged": sum(flag(p["pair_id"]) for p in omit),
         "false_alarms": {"n": len(clean), "rate": round(rate(map(flag, clean)), 3), "ci": ci(list(clean), flag, lambda k: clean[k])},
         "by_severity": {k: det([p for p in omit if p["severity"] == k]) for k in ("critical", "supporting", "peripheral")},
         "by_trace": {k: det([p for p in omit if p["residual_level"] == k]) for k in ("complete", "partial-weak", "partial-strong")},

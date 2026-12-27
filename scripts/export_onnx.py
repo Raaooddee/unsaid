@@ -3,9 +3,11 @@ import argparse
 from pathlib import Path
 
 import numpy as np
+import onnx
 import onnxruntime as ort
 import torch
 from onnxruntime.quantization import QuantType, quantize_dynamic
+from onnxruntime.quantization.matmul_nbits_quantizer import MatMulNBitsQuantizer
 
 from unsaid import checker, finder
 
@@ -43,7 +45,12 @@ def main():
     model.eval()
     full, small = out / f"{a.kind}.onnx", out / f"{a.kind}.int8.onnx"
     torch.onnx.export(model, args, full, dynamo=True, dynamic_shapes=shapes, input_names=list(shapes), output_names=["logits"], external_data=False)
-    quantize_dynamic(full, small, weight_type=QuantType.QInt8, extra_options={"MatMulConstBOnly": True})
+    # Only the stored weights are 8-bit; the arithmetic stays in float. Full int8 arithmetic gave different answers
+    # in the browser than in Python (log-odds off by 1.6 on average), and this gives the same answer in both.
+    quantize_dynamic(full, small, weight_type=QuantType.QInt8, op_types_to_quantize=["Gather"])
+    q = MatMulNBitsQuantizer(onnx.load(small), bits=8, block_size=32, is_symmetric=True, accuracy_level=1)
+    q.process()
+    q.model.save_model_to_file(str(small))
 
     # A different length from the one exported, so a graph that froze its shapes fails here.
     ids2, mask2 = torch.randint(100, 5000, args[0].shape[:1] + (333,)), torch.ones(args[0].shape[0], 333, dtype=torch.long)

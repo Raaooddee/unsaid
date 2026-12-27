@@ -126,7 +126,7 @@ for (const s of [...samples, { id: OWN, title: "Your own", blurb: "Paste a visit
 check.addEventListener("click", () => {
   if (current === OWN) return runLive($<HTMLTextAreaElement>("#own-visit").value, $<HTMLTextAreaElement>("#own-note").value);
   show((saved as Record<string, Result>)[current]);
-  status("Saved output from the same models that run on your own text.");
+  status("Saved output from the same models that run on your own text. These samples are clearer than most real visits.");
 });
 renderReport(report, $("#results"), $("#limits"), el);
 choose(current);
