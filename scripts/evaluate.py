@@ -18,7 +18,7 @@ from scripts.train_checker import FOLDS, visits
 from unsaid import checker, data
 from unsaid.examples import context, variants
 from unsaid.finder import Finder, encode
-from unsaid.pipeline import missing_probability
+from unsaid.pipeline import missing_probability, note_score
 from unsaid.scoring import bootstrap_ci, detection_at, paired_discrimination, rate
 from unsaid.shipped import ShippedChecker, ShippedFinder
 from unsaid.text import informative, units
@@ -66,7 +66,7 @@ def score_notes(items, checker_path, finder_path, device, log, shipped=False):
 
 
 def alert_score(r):
-    return max((h * missing_probability(z) for h, z in zip(r["harm"], r["z"])), default=0.0)
+    return note_score(r["harm"], r["noted"], r["z"])
 
 
 def dev(a):
@@ -92,7 +92,9 @@ def tune(a):
     ranked = sorted((alert_score(r) for r in clean), reverse=True)
     alert_at = ranked[int(FALSE_ALARM_BUDGET * len(ranked))] + 1e-6
     # Minor list: keep it right at least 80% of the time on held-out visits, as far as labels allow.
-    pts = sorted(((n * missing_probability(z), i in {m[0] for m in r["missing"]})
+    # Right means removed by us, or a line the label audit says this note never mentioned.
+    never = {v["id"]: {int(u) for u, p in v["recorded"].items() if p < 0.5} - {u for f in v["facts"] for u in f["units"]} for v in visits("aci")}
+    pts = sorted(((n * missing_probability(z), i in {m[0] for m in r["missing"]} | never[r["visit"]])
                   for r in bad for i, n, z in zip(r["lines"], r["noted"], r["z"])), reverse=True)
     minor_at, hit = 0.95, 0
     for k, (s, y) in enumerate(pts, 1):

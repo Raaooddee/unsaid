@@ -15,11 +15,11 @@ Two small models do this inside your browser. Text you paste is never sent anywh
 ```mermaid
 flowchart LR
   V[Visit transcript] --> L[Split into lines,<br/>drop small talk]
-  L --> F[Finder<br/>how harmful would<br/>leaving this out be?]
+  L --> F[Finder<br/>harmful to omit?<br/>normally recorded?]
   F --> T[20 most<br/>important lines]
   T --> C[Checker<br/>does the note<br/>record this line?]
   N[Note] --> C
-  C --> S[harm x chance<br/>it is missing]
+  C --> S[harm x would be recorded<br/>x chance it is missing]
   S --> A[Alert]
   S --> Q[Quiet list:<br/>also not mentioned]
 ```

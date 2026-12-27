@@ -1,0 +1,9 @@
+{
+  "alert_at": 0.653638,
+  "minor_at": 0.940335,
+  "top_k": 20,
+  "clean_notes": 62,
+  "flawed_notes": 371,
+  "dev_detection": 0.127,
+  "dev_false_alarms": 0.048
+}

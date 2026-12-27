@@ -9,7 +9,7 @@ export function rank(lines: number[], harm: number[], noted: number[], z: number
   return lines
     .flatMap((line, i): Omission[] => {
       const m = missing(z[i]);
-      const tier = harm[i] * m >= cut.alert_at ? "alert" : noted[i] * m >= cut.minor_at ? "minor" : null;
+      const tier = harm[i] * noted[i] * m >= cut.alert_at ? "alert" : noted[i] * m >= cut.minor_at ? "minor" : null;
       return tier ? [{ line, harm: harm[i], missing: m, tier }] : [];
     })
     .sort((a, b) => +(b.tier === "alert") - +(a.tier === "alert") || b.harm * b.missing - a.harm * a.missing);

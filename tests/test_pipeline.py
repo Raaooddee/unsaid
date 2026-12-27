@@ -31,9 +31,9 @@ def test_empty_inputs_are_refused():
 
 
 def test_extreme_scores_do_not_overflow():
-    assert note_score([1.0], [-1e9]) == pytest.approx(1.0)
-    assert note_score([1.0], [1e9]) == pytest.approx(0.0)
-    assert note_score([], []) == 0.0
+    assert note_score([1.0], [1.0], [-1e9]) == pytest.approx(1.0)
+    assert note_score([1.0], [1.0], [1e9]) == pytest.approx(0.0)
+    assert note_score([], [], []) == 0.0
 
 
 class CharTokenizer:
@@ -48,3 +48,7 @@ def test_every_token_belongs_to_its_own_line():
     text = lambda row: "".join(chr(i) for i, m in zip(ids[0].tolist(), row.tolist()) if m)
     assert [text(r) for r in mask] == ["doctor: Hi.\n", "patient: Yo.\n"]
     assert mask.sum() == ids.shape[1] - 2  # start and end tokens belong to nobody
+
+
+def test_a_harmful_line_nobody_would_write_down_does_not_alarm():
+    assert note_score([0.9], [0.1], [-9]) < 0.1 < note_score([0.9], [0.9], [-9])

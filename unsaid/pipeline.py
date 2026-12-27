@@ -21,19 +21,19 @@ def missing_probability(log_odds_recorded):
 
 
 def rank(us, lines, harm, noted, recorded_log_odds, alert_at, minor_at):
-    """Combine both models. An alert needs a dangerous line AND confidence that it is absent."""
+    """An alert needs a line that is dangerous to omit, that a clinician would normally record, and that looks absent."""
     out = []
     for i, h, n, z in zip(lines, harm, noted, recorded_log_odds):
         m = missing_probability(z)
-        tier = "alert" if h * m >= alert_at else "minor" if n * m >= minor_at else None
+        tier = "alert" if h * n * m >= alert_at else "minor" if n * m >= minor_at else None
         if tier:
             out.append(Omission(i, us[i]["speaker"], us[i]["text"], round(h, 3), round(m, 3), tier))
     return sorted(out, key=lambda o: (o.tier != "alert", -o.harm * o.missing))
 
 
-def note_score(harm, recorded_log_odds):
+def note_score(harm, noted, recorded_log_odds):
     """How strongly the note looks incomplete: its single worst likely omission."""
-    return max((h * missing_probability(z) for h, z in zip(harm, recorded_log_odds)), default=0.0)
+    return max((h * n * missing_probability(z) for h, n, z in zip(harm, noted, recorded_log_odds)), default=0.0)
 
 
 def check(transcript, note, find, verify, alert_at, minor_at):
@@ -45,4 +45,4 @@ def check(transcript, note, find, verify, alert_at, minor_at):
     harm, noted = find(us, lines)
     z = verify(note, [context(us, i) for i in lines])
     return {"units": us, "omissions": [asdict(o) for o in rank(us, lines, harm, noted, z, alert_at, minor_at)],
-            "score": note_score(harm, z), "lines_checked": len(lines)}
+            "score": note_score(harm, noted, z), "lines_checked": len(lines)}
