@@ -162,6 +162,8 @@ def main():
     ap.add_argument("--model", default="mlx-community/Qwen3.5-9B-MLX-4bit")
     a = ap.parse_args()
     from mlx_lm import generate, load
+    import mlx.core as mx
+    mx.set_cache_limit(512 * 2**20)  # hand memory back between visits; long ones ran a 16 GB Mac out of it
     model, tok = load(a.model)
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"{a.source}.jsonl"
