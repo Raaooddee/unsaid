@@ -1,4 +1,5 @@
 {
+  "buildCommand": "npm run models && npm run build",
   "headers": [
     {
       "source": "/(.*)",
