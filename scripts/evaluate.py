@@ -87,7 +87,7 @@ def dev(a):
 
 
 def tune(a):
-    recs = [r for f in sorted(RUNS.glob("dev_fold*.json")) for r in json.loads(f.read_text())]
+    recs = [r for f in sorted(RUNS.glob(f"{a.out}_fold*.json")) for r in json.loads(f.read_text())]
     clean, bad = [r for r in recs if not r["missing"]], [r for r in recs if r["missing"]]
     det, fa = detection_at([-alert_score(r) for r in bad], [-alert_score(r) for r in clean], FALSE_ALARM_BUDGET)
     # Alert cutoff: the highest clean-note score we are willing to alarm on, from complete notes only.
@@ -105,7 +105,7 @@ def tune(a):
             minor_at = s
     res = {"alert_at": round(alert_at, 6), "minor_at": round(minor_at, 6), "minor_right": 0.6, "top_k": TOP_K, "clean_notes": len(clean), "flawed_notes": len(bad),
            "dev_detection": round(rate(alert_score(r) >= alert_at for r in bad), 3), "dev_false_alarms": round(rate(alert_score(r) >= alert_at for r in clean), 3)}
-    CUTOFFS.write_text(json.dumps(res, indent=2) + "\n")
+    (ROOT / a.cutoffs).write_text(json.dumps(res | ({"evidence": a.evidence} if a.evidence else {}), indent=2) + "\n")
     print(json.dumps(res), "| ceiling", (round(det, 3), round(fa, 3)))
 
 
@@ -164,7 +164,8 @@ if __name__ == "__main__":
     ap.add_argument("--checker")
     ap.add_argument("--finder")
     ap.add_argument("--device", default="mps")
-    ap.add_argument("--evidence", type=int, default=0, help="dev only: note sentences shown per line, 0 for the whole note")
-    ap.add_argument("--out", default="dev", help="dev only: name of the saved scores")
+    ap.add_argument("--evidence", type=int, default=0, help="dev and tune: note sentences shown per line, 0 for the whole note")
+    ap.add_argument("--out", default="dev", help="dev and tune: name of the saved scores")
+    ap.add_argument("--cutoffs", default="data/thresholds.json", help="tune only: where to write the cutoffs")
     a = ap.parse_args()
     {"dev": dev, "tune": tune, "test": test, "report": report}[a.cmd](a)
