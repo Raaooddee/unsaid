@@ -4,6 +4,7 @@ import "@fontsource/atkinson-hyperlegible/700.css";
 import "./style.css";
 import samples from "../../data/samples.json";
 import saved from "./sample-results.json";
+import comparison from "./comparison.json";
 import report from "./report.json";
 import type { Result } from "./pipeline";
 import { renderReport } from "./report";
@@ -131,5 +132,5 @@ check.addEventListener("click", () => {
   show((saved as Record<string, Result>)[current]);
   status("Saved output from the same models that run on your own text. These samples are clearer than most real visits.");
 });
-renderReport(report, $("#results"), $("#limits"), el);
+renderReport(report, comparison, $("#results"), $("#limits"), el);
 choose(current);

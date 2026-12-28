@@ -34,6 +34,26 @@ Two small models do this inside your browser. Text you paste is never sent anywh
 
 The alert cutoff came from 62 practice visits, which were also used to choose the scoring rule.
 
+## A second version that did not win
+
+I tried once to improve it. Version 2 shows the Checker only the 12 note sentences that best match each line, and trains it on matched pairs: the same line against the note with its fact and without it.
+
+On the 62 practice visits it looked much better: 21.0% of omissions caught against 12.7%, both within 6.2% false alarms. But those visits had also been used to choose the design. So before scoring, I fixed the rules in [`data/fresh_visits.json`](data/fresh_visits.json): test both versions once on ACI-Bench visits neither had seen, and switch only if version 2 catches more at 6.2% false alarms.
+
+| 86 unseen visits, 258 notes with one fact removed | Version 1 (live) | Version 2 | Difference (95% interval) |
+|---|---|---|---|
+| **Caught within 6.2% false alarms** (decides) | **14.7%** | **14.3%** | -0.4 points (-3.9 to 6.6) |
+| Caught at its own cutoff | 17.4% | 24.0% | 6.6 (1.2 to 12.4) |
+| False alarms at its own cutoff | 8.1% | 12.8% | 4.7 (-1.2 to 10.5) |
+| Alerts caused by the removal | 9.3% | 11.6% | 2.3 (0.0 to 5.0) |
+| Right line on top, when flagged | 51.1% | 46.8% | -4.3 (-20.3 to 10.1) |
+| Seconds a note, laptop GPU | 2.8 | 1.1 | |
+
+**The gain disappeared, so version 1 stayed.** Version 2 catches more at its own cutoff, but it also raises more false alarms. It is about 2.5 times faster, which was not the rule for switching.
+
+- 95 visits were set aside. Nine were dropped before scoring by the same label-quality check used in training.
+- The facts and labels here come from an open AI model, not clinicians, so these numbers should not be compared with the OmissionBench table.
+- The raw results are in [`web/src/comparison.json`](web/src/comparison.json).
 
 ## How it works
 
@@ -113,6 +133,16 @@ python -m venv .venv-teacher && .venv-teacher/bin/pip install mlx-lm==0.32.2
 ```
 
 The alert cutoff in `data/thresholds.json` comes from `train_*.py --fold 0..4`, then `evaluate.py dev` for each fold and `evaluate.py tune`.
+
+To repeat the version 2 comparison:
+
+```bash
+.venv-teacher/bin/python scripts/label_teacher.py --source fresh
+.venv-teacher/bin/python scripts/audit_labels.py --source fresh
+.venv/bin/python scripts/train_checker.py --fold -1 --evidence 12 --pairs --out checker2
+.venv/bin/python scripts/compare_versions.py score
+.venv/bin/python scripts/compare_versions.py report
+```
 
 ## Data and license
 

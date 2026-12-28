@@ -10,6 +10,7 @@ export type Report = {
   by_trace: Record<string, Rate>;
   download_mb: number;
 };
+export type Comparison = Record<"v1" | "v2", { "caught_at_6.2": number }> & { visits: number };
 type El = (tag: string, props?: Record<string, unknown>, ...kids: (Node | string)[]) => HTMLElement;
 
 const pct = (x: number) => `${(100 * x).toFixed(1)}%`;
@@ -27,7 +28,7 @@ function headline(r: Report): string {
   return `It caught ${pct(r.omissions.caught)} of omissions. The best published method catches ${pct(HEAD.caught)}`;
 }
 
-export function renderReport(r: Report, results: HTMLElement, limits: HTMLElement, el: El) {
+export function renderReport(r: Report, c: Comparison, results: HTMLElement, limits: HTMLElement, el: El) {
   const row = (name: string, caught: string, fa: string, us = false) =>
     el("tr", us ? { className: "us" } : {}, el("td", { textContent: name }), el("td", { textContent: caught }), el("td", { textContent: fa }));
   const head = el("tr", {}, ...["Method", "Omissions caught", "False alarms on complete notes"].map((t) => el("th", { textContent: t, scope: "col" })));
@@ -43,6 +44,7 @@ export function renderReport(r: Report, results: HTMLElement, limits: HTMLElemen
   );
   results.append(
     el("p", { textContent: `That number flatters it. Of the ${r.flagged} incomplete notes it flagged, ${r.also_flagged_when_complete} were also flagged before the fact was removed, so only ${r.flagged - r.also_flagged_when_complete} alerts were caused by the omission.` }),
+    el("p", { textContent: `A second version looked better in practice but not on ${c.visits} visits neither version had seen: it caught ${pct(c.v2["caught_at_6.2"])} of removed facts and this one ${pct(c.v1["caught_at_6.2"])}, both within 6.2% false alarms. The rule was set beforehand, so this version stayed.` }),
   );
   limits.replaceChildren(
     el("h2", { textContent: "Where it falls short" }),
